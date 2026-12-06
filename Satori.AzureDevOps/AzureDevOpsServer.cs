@@ -49,7 +49,8 @@ public class AzureDevOpsServer(
             var prBatch = await GetRootValueAsync<PullRequest>(url);
             pullRequests.AddRange(prBatch);
 
-            allBatchesFetched = prBatch.Length < batchSize;
+            // The API can return fewer than $top items in a page, so only an empty page means the end.
+            allBatchesFetched = prBatch.Length == 0;
             batchCount++;
         } while (!allBatchesFetched);
 
