@@ -38,7 +38,7 @@ public class PullRequestTests
 
     private void SetResponse(Url url, byte[] response)
     {
-        _mockHttp.When(url).Respond("application/json", System.Text.Encoding.Default.GetString(response));
+        _mockHttp.Expect(url).Respond("application/json", System.Text.Encoding.Default.GetString(response));
     }
 
     #endregion Arrange
@@ -55,11 +55,15 @@ public class PullRequestTests
     {
         //Arrange
         SetResponse(GetPullRequestsUrl, PullRequestResponses.SinglePullRequest);
+        _mockHttp.Expect(GetPullRequestsUrl)
+            .WithQueryString("$skip", "100")
+            .Respond("application/json", "{\"count\":0,\"value\":[]}");
 
         //Act
         var pullRequests = GetPullRequests();
 
         //Assert
+        _mockHttp.VerifyNoOutstandingExpectation();
         pullRequests.Length.ShouldBe(1);
         var pr = pullRequests.Single();
         return pr;
