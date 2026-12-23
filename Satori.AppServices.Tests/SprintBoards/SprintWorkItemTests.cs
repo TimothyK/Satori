@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Satori.AppServices.Services;
 using Satori.AppServices.Tests.Extensions;
 using Satori.AppServices.Tests.TestDoubles;
+using Satori.AppServices.Tests.TestDoubles.AzureDevOps;
 using Satori.AppServices.Tests.TestDoubles.AzureDevOps.Builders;
 using Satori.AppServices.Tests.TestDoubles.Kimai;
 using Satori.AppServices.ViewModels;
@@ -12,6 +13,7 @@ using Satori.AzureDevOps;
 using Satori.AzureDevOps.Models;
 using Satori.Kimai.Utilities;
 using Shouldly;
+using System.Threading;
 using WorkItem = Satori.AppServices.ViewModels.WorkItems.WorkItem;
 
 namespace Satori.AppServices.Tests.SprintBoards;
@@ -80,6 +82,43 @@ public class SprintWorkItemTests
 
         //Assert
         workItems.ShouldBeEmpty();
+    }
+
+    [TestMethod]
+    public void WorkItemsLoadedSequentially()
+    {
+        //Arrange
+        var firstSprint = BuildSprint();
+        var secondSprint = BuildSprint();
+        _builder.BuildWorkItem().WithSprint(firstSprint);
+        _builder.BuildWorkItem().WithSprint(secondSprint);
+
+        var azureDevOpsServer = _serviceProvider.GetRequiredService<TestAzureDevOpsServer>();
+        var currentCalls = 0;
+        var maximumConcurrentCalls = 0;
+        azureDevOpsServer.OnGetWorkItems = _ =>
+        {
+            var activeCalls = Interlocked.Increment(ref currentCalls);
+            int previousMaximum;
+            do
+            {
+                previousMaximum = maximumConcurrentCalls;
+                if (activeCalls <= previousMaximum)
+                {
+                    break;
+                }
+            } while (Interlocked.CompareExchange(ref maximumConcurrentCalls, activeCalls, previousMaximum) != previousMaximum);
+
+            Thread.Sleep(100);
+            Interlocked.Decrement(ref currentCalls);
+        };
+
+        //Act
+        var workItems = GetWorkItems(firstSprint, secondSprint);
+
+        //Assert
+        workItems.Length.ShouldBe(2);
+        maximumConcurrentCalls.ShouldBe(1);
     }
 
     [TestMethod]
