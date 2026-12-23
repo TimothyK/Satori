@@ -19,10 +19,10 @@ jobs:
         with:
           submodules: true
           lfs: false
-      - name: Setup .NET 10
+      - name: Setup .NET 11
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 11.0.x
       - name: Build Blazor WebAssembly
         run: |
           cd Satori
@@ -35,7 +35,7 @@ jobs:
           azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_SALMON_MOSS_013A9240F }}
           repo_token: ${{ secrets.GITHUB_TOKEN }}
           action: "upload"
-          app_location: "./Satori/bin/Release/net10.0/publish/wwwroot"
+          app_location: "./Satori/bin/Release/net11.0/publish/wwwroot"
           api_location: ""
           output_location: ""
           skip_app_build: true
