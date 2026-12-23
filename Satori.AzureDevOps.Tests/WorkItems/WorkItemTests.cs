@@ -1,10 +1,14 @@
 ﻿using Flurl;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using RichardSzalay.MockHttp;
 using Satori.AzureDevOps.Models;
 using Satori.AzureDevOps.Tests.Globals;
 using Satori.AzureDevOps.Tests.WorkItems.SampleFiles;
 using Shouldly;
+using System.Net;
+using System.Text;
+using System.Threading;
 
 namespace Satori.AzureDevOps.Tests.WorkItems;
 
@@ -130,6 +134,27 @@ public class WorkItemTests
     }
 
     [TestMethod]
+    public async Task LargeWorkItemRequests_AreSentSequentially()
+    {
+        //Arrange
+        var handler = new ConcurrencyTrackingHandler();
+        var httpClient = new HttpClient(handler);
+        var connectionSettings = new ConnectionSettings
+        {
+            Url = new Uri("http://devops.test/Org"),
+            PersonalAccessToken = "test"
+        };
+        var server = new AzureDevOpsServer(connectionSettings, httpClient, NullLoggerFactory.Instance);
+
+        //Act
+        await server.GetWorkItemsAsync(Enumerable.Range(1, 401).ToArray());
+
+        //Assert
+        handler.RequestCount.ShouldBe(3);
+        handler.MaximumConcurrentRequests.ShouldBe(1);
+    }
+
+    [TestMethod]
     public async Task Title() => (await SingleWorkItemAsync()).Fields.Title.ShouldBe("Program no longer crashes on startup");
 
     [TestMethod]
@@ -249,5 +274,44 @@ public class WorkItemTests
         parentRelation.ShouldNotBeNull();
         parentRelation.Url.ShouldEndWith("/12344");
         parentRelation.Attributes["name"].ToString().ShouldBe("Parent");
+    }
+
+    private sealed class ConcurrencyTrackingHandler : HttpMessageHandler
+    {
+        private int _requestCount;
+        private int _currentRequests;
+        private int _maximumConcurrentRequests;
+
+        public int RequestCount => _requestCount;
+        public int MaximumConcurrentRequests => _maximumConcurrentRequests;
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Interlocked.Increment(ref _requestCount);
+            var currentRequests = Interlocked.Increment(ref _currentRequests);
+
+            int previousMaximum;
+            do
+            {
+                previousMaximum = _maximumConcurrentRequests;
+                if (currentRequests <= previousMaximum)
+                {
+                    break;
+                }
+            } while (Interlocked.CompareExchange(ref _maximumConcurrentRequests, currentRequests, previousMaximum) != previousMaximum);
+
+            try
+            {
+                await Task.Delay(50, cancellationToken);
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent("{\"count\":0,\"value\":[]}", Encoding.UTF8, "application/json")
+                };
+            }
+            finally
+            {
+                Interlocked.Decrement(ref _currentRequests);
+            }
+        }
     }
 }
