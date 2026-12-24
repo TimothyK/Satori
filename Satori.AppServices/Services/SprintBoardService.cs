@@ -124,13 +124,24 @@ public class SprintBoardService(
 
     public async Task<IEnumerable<WorkItem>> GetWorkItemsAsync(params Sprint[] sprints)
     {
-        List<WorkItem> workItems = [];
-        // Concurrent HTTP/2 requests to some local Azure DevOps servers fail Firefox's CORS checks.
-        foreach (var sprint in sprints)
+        var workItems = new ConcurrentBag<WorkItem>();
+
+        var options = new ParallelOptions() { MaxDegreeOfParallelism = 8 };
+
+        await Parallel.ForEachAsync(sprints, options, async (sprint, token) =>
         {
+            if (token.IsCancellationRequested)
+            {
+                return;
+            }
+
             var iterationBoardItems = await GetWorkItemsAsync(sprint);
-            workItems.AddRange(iterationBoardItems);
-        }
+
+            foreach (var workItem in iterationBoardItems)
+            {
+                workItems.Add(workItem);
+            }
+        });
 
         return workItems;
     }

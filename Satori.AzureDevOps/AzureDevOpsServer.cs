@@ -170,13 +170,21 @@ public class AzureDevOpsServer(
 
     private async Task<WorkItem[]> GetWorkItemBatchesAsync(IEnumerable<int[]> batches)
     {
-        List<WorkItem> results = [];
-        foreach (var batch in batches)
+        var options = new ParallelOptions() { MaxDegreeOfParallelism = 8 };
+        var results = new ConcurrentBag<WorkItem>();
+        await Parallel.ForEachAsync(batches, options, async (batch, token) =>
         {
-            var workItems = await GetWorkItemsAsync(batch);
-            results.AddRange(workItems);
-        }
+            if (token.IsCancellationRequested)
+            {
+                return;
+            }
 
+            var workItems = await GetWorkItemsAsync(batch);
+            foreach (var workItem in workItems)
+            {
+                results.Add(workItem);
+            }
+        });
         return [.. results];
     }
 
