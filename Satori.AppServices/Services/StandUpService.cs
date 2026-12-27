@@ -465,6 +465,7 @@ public partial class StandUpService(
 
         var children = (await GetWorkItemsAsync(placeholderChildren.Select(wi => wi.Id)))
             .Where(child => child.State != ScrumState.Removed)
+            .OrderBy(child => child.AbsolutePriority).ThenBy(child => child.Id)
             .ToArray();
         foreach (var placeholder in placeholderChildren)
         {
