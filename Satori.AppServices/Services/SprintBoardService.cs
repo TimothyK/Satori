@@ -167,9 +167,8 @@ public class SprintBoardService(
         foreach (var link in links.Where(r => r.Source != null))
         {
             var parentWorkItemId = link.Source?.Id ?? throw new InvalidOperationException();
-            var parent = iterationBoardItems[parentWorkItemId];
-
-            if (iterationTasks.TryGetValue(link.Target.Id, out var task))
+            if (iterationBoardItems.TryGetValue(parentWorkItemId, out var parent) 
+                && iterationTasks.TryGetValue(link.Target.Id, out var task))
             {
                 task.Parent = parent;
                 parent.Children.Add(task);
