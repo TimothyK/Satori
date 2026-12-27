@@ -1,5 +1,6 @@
 ﻿using CodeMonkeyProjectiles.Linq;
 using Microsoft.JSInterop;
+using Satori.AppServices.Services;
 using Satori.AppServices.Services.Converters;
 using Satori.AppServices.ViewModels;
 using Satori.AppServices.ViewModels.PullRequests;
@@ -150,11 +151,25 @@ public partial class PullRequests
 
     private async Task OpenPullRequestAsync(PullRequest pullRequest)
     {
-        await JsRuntime.InvokeVoidAsync("open", pullRequest.Url, "_blank");
+        try
+        {
+            await JsRuntime.InvokeVoidAsync("open", pullRequest.Url, "_blank");
+        }
+        catch (Exception ex)
+        {
+            AlertService.BroadcastAlert(ex);
+        }
     }
     private async Task OpenWorkItemAsync(WorkItem workItem)
     {
-        await JsRuntime.InvokeVoidAsync("open", workItem.Url, "_blank");
+        try
+        {
+            await JsRuntime.InvokeVoidAsync("open", workItem.Url, "_blank");
+        }
+        catch (Exception ex)
+        {
+            AlertService.BroadcastAlert(ex);
+        }
     }
 
     #endregion Cell Links

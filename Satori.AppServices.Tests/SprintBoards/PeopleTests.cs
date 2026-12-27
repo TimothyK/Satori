@@ -223,7 +223,7 @@ internal static class WorkItemPeopleExtensions
             ImageUrl = user.ImageUrl,
             Url = user.Url,
             UniqueName = user.UniqueName,
-            ReviewerUrl = user.ImageUrl,
+            ReviewerUrl = user.ImageUrl ?? throw new InvalidOperationException(),
             Vote = (int) ReviewVote.NoVote,
         };
 

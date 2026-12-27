@@ -1,5 +1,7 @@
-﻿@using Satori.AppServices.ViewModels.PullRequests
+﻿@using Satori.AppServices.Services.Abstractions
+@using Satori.AppServices.ViewModels.PullRequests
 @inject IJSRuntime JsRuntime
+@inject IAlertService AlertService
 
 <div class="work-item work-item-pr cell-link @(PullRequest.Status == Status.Complete ? "status-done" : "")"
      @onclick="() => OpenPullRequestAsync(PullRequest)" title="Open PR#@PullRequest.Id"

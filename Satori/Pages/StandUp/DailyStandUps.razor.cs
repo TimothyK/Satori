@@ -144,7 +144,6 @@ public partial class DailyStandUps
     }
     private void OnSavedDialog()
     {
-        StateHasChanged();
     }
     private void OnClosedDialog()
     {

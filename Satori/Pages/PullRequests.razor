@@ -4,6 +4,7 @@
 @using Satori.AppServices.Services
 @using CodeMonkeyProjectiles.Linq
 @using Satori.AppServices.Models
+@using Satori.AppServices.Services.Abstractions
 @using Satori.AppServices.ViewModels
 @using Toolbelt.Blazor.HotKeys2
 @using Satori.Pages.Components
@@ -12,6 +13,7 @@
 @inject NavigationManager NavigationManager
 @inject IConnectionSettingsStore ConnectionSettingsStore
 @inject HotKeys HotKeys
+@inject IAlertService AlertService
 
 <PageTitle>Pull Requests - Satori</PageTitle>
 

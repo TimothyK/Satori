@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
+using Satori.AppServices.Services;
 using Satori.AppServices.ViewModels;
 using Satori.AppServices.ViewModels.DailyStandUps;
 using Satori.AppServices.ViewModels.WorkItems;
@@ -150,7 +151,14 @@ public partial class EditWorkItem
 
     private async Task OpenWorkItemAsync(WorkItem workItem)
     {
-        await JsRuntime.InvokeVoidAsync("open", workItem.Url, "_blank");
+        try
+        {
+            await JsRuntime.InvokeVoidAsync("open", workItem.Url, "_blank");
+        }
+        catch (Exception ex)
+        {
+            AlertService.BroadcastAlert(ex);
+        }
     }
 
     #endregion Select Child Task

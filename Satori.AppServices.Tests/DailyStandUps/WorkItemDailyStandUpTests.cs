@@ -712,7 +712,60 @@ public class WorkItemDailyStandUpTests : DailyStandUpTests
         boardItem.Children.Single().Type.ShouldBe(WorkItemType.Task);
         boardItem.Children.Single().Id.ShouldBe(task.Id);
     }
-    
+
+    [TestMethod]
+    [DataRow("Product Backlog Item")]
+    [DataRow("Bug")]
+    public async Task GetChildWorkItems_RemovedTasks_Excluded(string parentType)
+    {
+        //Arrange
+        var builder = AzureDevOpsBuilder.BuildWorkItem(out var workItem);
+        workItem.Fields.WorkItemType = parentType;
+        builder.AddChild(out var removedTask);
+        removedTask.Fields.State = ScrumState.Removed.ToApiValue();
+        builder.AddChild(out var toDoTask);
+        toDoTask.Fields.State = ScrumState.ToDo.ToApiValue();
+        builder.AddChild(out var inProgressTask);
+        inProgressTask.Fields.State = ScrumState.InProgress.ToApiValue();
+        builder.AddChild(out var doneTask);
+        doneTask.Fields.State = ScrumState.Done.ToApiValue();
+        var boardItem = await Server.GetWorkItemAsync(workItem.Id);
+        boardItem.ShouldNotBeNull();
+
+        //Act
+        await Server.GetChildWorkItemsAsync(boardItem);
+
+        //Assert
+        boardItem.Children.Select(child => child.Id).OrderBy(id => id)
+            .ShouldBe(new[] { toDoTask.Id, inProgressTask.Id, doneTask.Id }.OrderBy(id => id));
+        boardItem.Children.ShouldAllBe(child => child.Type == WorkItemType.Task && child.Parent == boardItem);
+    }
+
+    [TestMethod]
+    public async Task GetChildWorkItems_OnlyRemovedTasks_RemainEmptyWithoutReloading()
+    {
+        //Arrange
+        AzureDevOpsBuilder.BuildWorkItem(out var workItem).AddChild(out var task);
+        task.Fields.State = ScrumState.Removed.ToApiValue();
+        var boardItem = await Server.GetWorkItemAsync(workItem.Id);
+        boardItem.ShouldNotBeNull();
+
+        //Act
+        await Server.GetChildWorkItemsAsync(boardItem);
+
+        //Assert
+        boardItem.Children.ShouldBeEmpty();
+
+        //Act - reopening the child selector must not reload removed placeholders
+        var wasCalled = false;
+        AzureDevOps.OnGetWorkItems = _ => wasCalled = true;
+        await Server.GetChildWorkItemsAsync(boardItem);
+
+        //Assert
+        wasCalled.ShouldBeFalse();
+        boardItem.Children.ShouldBeEmpty();
+    }
+
     [TestMethod]
     public async Task GetChildWorkItems_NoChildren_NoApiCallNeeded()
     {

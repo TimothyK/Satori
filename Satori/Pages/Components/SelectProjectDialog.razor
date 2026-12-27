@@ -1,10 +1,12 @@
 ﻿@using Satori.AppServices.ViewModels.WorkItems
 @using Satori.Kimai
 @using MudBlazor
+@using Satori.AppServices.Services.Abstractions
 @using Satori.Kimai.ViewModels
 
 @inject IJSRuntime JsRuntime
 @inject IKimaiServer KimaiServer
+@inject IAlertService AlertService
 
 @if (!IsOpen)
 {

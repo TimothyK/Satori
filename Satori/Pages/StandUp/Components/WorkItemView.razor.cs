@@ -6,6 +6,7 @@ using Satori.AppServices.ViewModels.DailyStandUps;
 using Satori.AppServices.ViewModels.WorkItems;
 using Satori.Utilities;
 using System.Text.RegularExpressions;
+using Satori.AppServices.Services;
 
 namespace Satori.Pages.StandUp.Components;
 
@@ -78,7 +79,14 @@ public partial class WorkItemView
 
     private async Task OpenWorkItemAsync(WorkItem workItem)
     {
-        await JsRuntime.InvokeVoidAsync("open", workItem.Url, "_blank");
+        try
+        {
+            await JsRuntime.InvokeVoidAsync("open", workItem.Url, "_blank");
+        }
+        catch (Exception ex)
+        {
+            AlertService.BroadcastAlert(ex);
+        }
     }
 
     private bool NeedsEstimate =>
