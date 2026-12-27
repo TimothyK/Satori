@@ -167,12 +167,20 @@ public class SprintBoardService(
         foreach (var link in links.Where(r => r.Source != null))
         {
             var parentWorkItemId = link.Source?.Id ?? throw new InvalidOperationException();
-            var parent = iterationBoardItems[parentWorkItemId];
+            if (!iterationTasks.TryGetValue(link.Target.Id, out var task))
+            {
+                continue;
+            }
 
-            if (iterationTasks.TryGetValue(link.Target.Id, out var task))
+            if (iterationBoardItems.TryGetValue(parentWorkItemId, out var parent))
             {
                 task.Parent = parent;
                 parent.Children.Add(task);
+            }
+            else if (iterationTasks.ContainsKey(parentWorkItemId))
+            {
+                alertService.BroadcastAlert(
+                    $"Task D#{task.Id} is a child of another Task D#{parentWorkItemId}.  It will not be shown on the sprint board.");
             }
         }
 
