@@ -46,7 +46,6 @@ public partial class ActionItemView
     private void ShowMenu()
     {
         _isMenuOpen = true;
-        StateHasChanged();
     }
 
     private async Task OnButtonMouseLeaveAsync()
@@ -55,7 +54,6 @@ public partial class ActionItemView
         if (!_isMenuHovered)
         {
             _isMenuOpen = false;
-            StateHasChanged();
         }
     }
 
@@ -72,7 +70,6 @@ public partial class ActionItemView
         if (!_isMenuHovered)
         {
             _isMenuOpen = false;
-            StateHasChanged();
         }
     }
 
@@ -80,7 +77,6 @@ public partial class ActionItemView
     {
         _isWaitsForSubMenuOpen = true;
         _isWaitsForSubMenuHovered = true;
-        StateHasChanged();
     }
 
     private async Task OnWaitsForWorkItemMouseLeaveAsync()
@@ -90,14 +86,12 @@ public partial class ActionItemView
         if (!_isWaitsForSubMenuHovered)
         {
             _isWaitsForSubMenuOpen = false;
-            StateHasChanged();
         }
     }
 
     private void OnWaitsForMouseEnter()
     {
         _isWaitsForSubMenuOpen = true;
-        StateHasChanged();
     }
 
     private async Task OnWaitsForMouseLeaveAsync()
@@ -106,7 +100,6 @@ public partial class ActionItemView
         if (!_isWaitsForSubMenuHovered)
         {
             _isWaitsForSubMenuOpen = false;
-            StateHasChanged();
         }
     }
 
