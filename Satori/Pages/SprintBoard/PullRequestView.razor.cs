@@ -11,6 +11,13 @@ public partial class PullRequestView
 
     private async Task OpenPullRequestAsync(PullRequest pullRequest)
     {
-        await JsRuntime.InvokeVoidAsync("open", pullRequest.Url, "_blank");
+        try
+        {
+            await JsRuntime.InvokeVoidAsync("open", pullRequest.Url, "_blank");
+        }
+        catch (Exception ex)
+        {
+            AlertService.BroadcastAlert(ex);
+        }
     }
 }

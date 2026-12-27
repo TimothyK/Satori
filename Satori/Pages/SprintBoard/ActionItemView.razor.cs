@@ -122,12 +122,26 @@ public partial class ActionItemView
 
     private async Task OpenWorkItemAsync(WorkItem workItem)
     {
-        await JsRuntime.InvokeVoidAsync("open", workItem.Url, "_blank");
+        try
+        {
+            await JsRuntime.InvokeVoidAsync("open", workItem.Url, "_blank");
+        }
+        catch (Exception ex)
+        {
+            AlertService.BroadcastAlert(ex);
+        }
     }
 
     private async Task OpenPullRequestAsync(PullRequest pullRequest)
     {
-        await JsRuntime.InvokeVoidAsync("open", pullRequest.Url, "_blank");
+        try
+        {
+            await JsRuntime.InvokeVoidAsync("open", pullRequest.Url, "_blank");
+        }
+        catch (Exception ex)
+        {
+            AlertService.BroadcastAlert(ex);
+        }
     }
 
     #endregion Open

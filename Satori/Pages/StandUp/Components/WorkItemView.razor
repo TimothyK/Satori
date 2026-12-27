@@ -1,9 +1,11 @@
 ﻿@using Satori.AppServices.Extensions
 @using Satori.AppServices.Services
+@using Satori.AppServices.Services.Abstractions
 @using Satori.AppServices.ViewModels.WorkItems
 
 @inject IJSRuntime JsRuntime
 @inject UserService UserService
+@inject IAlertService AlertService
 
 @if (WorkItem == null)
 {

@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
+using Satori.AppServices.Services;
 using Satori.AppServices.ViewModels.WorkItems;
 using Satori.Kimai.ViewModels;
 
@@ -53,7 +54,14 @@ public partial class SelectProjectDialog : ComponentBase
 
     private async Task OpenWorkItemAsync(WorkItem workItem)
     {
-        await JsRuntime.InvokeVoidAsync("open", workItem.Url, "_blank");
+        try
+        {
+            await JsRuntime.InvokeVoidAsync("open", workItem.Url, "_blank");
+        }
+        catch (Exception ex)
+        {
+            AlertService.BroadcastAlert(ex);
+        }
     }
 
     #region Customer

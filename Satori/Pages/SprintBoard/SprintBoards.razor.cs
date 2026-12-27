@@ -186,7 +186,14 @@ public partial class SprintBoards
             return;
         }
 
-        await JsRuntime.InvokeVoidAsync("open", workItem.Url, "_blank");
+        try
+        {
+            await JsRuntime.InvokeVoidAsync("open", workItem.Url, "_blank");
+        }
+        catch (Exception ex)
+        {
+            AlertService.BroadcastAlert(ex);
+        }
     }
 
     private Dictionary<WorkItem, VisibleCssClass> _workItemFilter = [];
