@@ -449,7 +449,7 @@ public partial class StandUpService(
     }
 
     /// <summary>
-    /// Loads the placeholder children work items
+    /// Loads the placeholder children work items, excluding Removed work items.
     /// </summary>
     /// <param name="workItem"></param>
     /// <returns></returns>
@@ -463,7 +463,9 @@ public partial class StandUpService(
             return;
         }
 
-        var children = (await GetWorkItemsAsync(placeholderChildren.Select(wi => wi.Id))).ToArray();
+        var children = (await GetWorkItemsAsync(placeholderChildren.Select(wi => wi.Id)))
+            .Where(child => child.State != ScrumState.Removed)
+            .ToArray();
         foreach (var placeholder in placeholderChildren)
         {
             workItem.Children.Remove(placeholder);
