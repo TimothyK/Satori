@@ -302,6 +302,8 @@ public partial class EditStandUpDialog
             disabledTypes.Add(CommentType.WorkItem);
         }
 
+        //TODO: In stage 2 or 3 we will add PRs as a disabled comment type only when azureDevOpsEnabled is false.  For now, we will always disable PRs since we don't have a way to add them yet.
+        disabledTypes.Add(CommentType.PullRequest);
         return CommentType.All().Except(disabledTypes);
     }
 }

@@ -25,6 +25,12 @@ public class PullRequestService(
 
     private ILogger<PullRequestService> Logger => loggerFactory.CreateLogger<PullRequestService>();
 
+    public async Task<PullRequest> GetPullRequestAsync(int id)
+    {
+        var pullRequest = await AzureDevOpsServer.GetPullRequestAsync(id);
+        return pullRequest.ToViewModel();
+    }
+
     public async Task<IEnumerable<PullRequest>> GetPullRequestsAsync()
     {
         var stopWatch = Stopwatch.StartNew();

@@ -26,7 +26,7 @@ public class PullRequest
     /// </summary>
     public required List<string> Labels { get; init; }
 
-    //TODO: Add Comments
+    public string ToKimaiDescription() => $"PR#{Id} {Project}/{RepositoryName} {Title}";
 
     public static implicit operator PullRequestId(PullRequest pr) =>
         new()

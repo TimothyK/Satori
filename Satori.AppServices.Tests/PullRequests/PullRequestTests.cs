@@ -109,6 +109,20 @@ public class PullRequestTests
         actual.Id.ShouldBe(pr.PullRequestId);
     }
 
+    [TestMethod]
+    public async Task GetPullRequestById()
+    {
+        var expected = BuildPullRequest();
+        var service = _serviceProvider.GetRequiredService<PullRequestService>();
+
+        var actual = await service.GetPullRequestAsync(expected.PullRequestId);
+
+        actual.Id.ShouldBe(expected.PullRequestId);
+        actual.Title.ShouldBe(expected.Title);
+        actual.RepositoryName.ShouldBe(expected.Repository.Name);
+        actual.Project.ShouldBe(expected.Repository.Project.Name);
+    }
+
     #region Properties
 
     [TestMethod]
@@ -149,7 +163,16 @@ public class PullRequestTests
         //Assert
         actual.Project.ShouldBe(pr.Repository.Project.Name);
     }
-        
+
+    [TestMethod]
+    public async Task ToKimaiDescription()
+    {
+        BuildPullRequest();
+        var pullRequest = await GetSinglePullRequestsAsync();
+
+        pullRequest.ToKimaiDescription().ShouldBe($"PR#{pullRequest.Id} {pullRequest.Project}/{pullRequest.RepositoryName} {pullRequest.Title}");
+    }
+
     [TestMethod]
     public async Task Status_Draft()
     {
