@@ -274,6 +274,12 @@ public partial class StandUpService(
    private TimeEntry ToViewModel(ActivitySummary activitySummary, KimaiTimeEntry kimaiEntry)
    { 
         var comments = CommentParser.Parse(kimaiEntry.Description).ToList();
+        var pullRequests = azureDevOps.Enabled
+            ? comments.OfType<PullRequestComment>()
+                .DistinctBy(comment => comment.Id)
+                .Select(comment => comment.CreatePullRequestPlaceholder(azureDevOps.ConnectionSettings.Url))
+                .ToList()
+            : [];
 
         WorkItem? workItem = null;
         var workItemComment = comments.OfType<WorkItemComment>().FirstOrDefault();
@@ -295,10 +301,12 @@ public partial class StandUpService(
             Exported = kimaiEntry.Exported,
             CanExport = GetCanExport(kimaiEntry),
             Task = workItem,
+            PullRequests = pullRequests,
             Accomplishments = comments.Join(type => type == CommentType.Accomplishment),
             Impediments = comments.Join(type => type == CommentType.Impediment),
             Learnings = comments.Join(type => type == CommentType.Learning),
-            OtherComments = comments.Join(type => type.IsNotIn(CommentType.ScrumTypes)),
+            OtherComments = comments.Join(type => type.IsNotIn(CommentType.ScrumTypes)
+                && (!azureDevOps.Enabled || type != CommentType.PullRequest)),
         };
     }
 
@@ -556,7 +564,10 @@ public partial class StandUpService(
         activitySummary.Accomplishments = GetDistinctComments(activitySummary, x => x.Accomplishments);
         activitySummary.Impediments = GetDistinctComments(activitySummary, x => x.Impediments);
         activitySummary.Learnings = GetDistinctComments(activitySummary, x => x.Learnings);
-        activitySummary.OtherComments = GetDistinctComments(activitySummary, x => x.OtherComments);
+        activitySummary.OtherComments = GetDistinctComments(activitySummary, x =>
+            string.Join(Environment.NewLine, new[] { x.OtherComments }
+                .Where(comment => !string.IsNullOrEmpty(comment))
+                .Concat(x.PullRequests.Select(pr => pr.ToKimaiDescription()))));
     }
 
     private static string? GetDistinctComments(ActivitySummary activitySummary, Func<TimeEntry, string?> selector) =>

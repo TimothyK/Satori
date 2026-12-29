@@ -145,7 +145,12 @@ public partial class EditStandUpDialog
 
     private static IEnumerable<(CommentType, string)> SplitComment(CommentType type, TimeEntry timeEntry)
     {
-        var value = type.GetComment(timeEntry);
+        //TODO: This will get undone when we add support for PullRequest comments to this dialog.  It should be just `var value = type.GetComment(timeEntry);`
+        var value = type == CommentType.Other
+            ? string.Join(Environment.NewLine, new[] { timeEntry.OtherComments }
+                .Where(comment => !string.IsNullOrEmpty(comment))
+                .Concat(timeEntry.PullRequests.Select(pr => pr.ToKimaiDescription())))
+            : type.GetComment(timeEntry);
 
         if (value == null)
         {
@@ -294,16 +299,15 @@ public partial class EditStandUpDialog
 
     private IEnumerable<CommentType> AllCommentTypes()
     {
-        var disabledTypes = new List<CommentType>();
-
-        var azureDevOpsEnabled = ConnectionSettingsStore.GetAzureDevOpsSettings().Enabled;
-        if (!azureDevOpsEnabled)
+        if (ConnectionSettingsStore.GetAzureDevOpsSettings().Enabled)
         {
-            disabledTypes.Add(CommentType.WorkItem);
+            return CommentType.All();
         }
 
-        //TODO: In stage 2 or 3 we will add PRs as a disabled comment type only when azureDevOpsEnabled is false.  For now, we will always disable PRs since we don't have a way to add them yet.
+        var disabledTypes = new List<CommentType>();
+        disabledTypes.Add(CommentType.WorkItem);
         disabledTypes.Add(CommentType.PullRequest);
+
         return CommentType.All().Except(disabledTypes);
     }
 }

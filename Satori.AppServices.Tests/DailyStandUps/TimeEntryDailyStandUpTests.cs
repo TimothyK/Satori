@@ -553,6 +553,58 @@ public class TimeEntryDailyStandUpTests : DailyStandUpTests
         entry.OtherComments.ShouldBe("Ticket#1234");
     }
 
+    [TestMethod]
+    public async Task PullRequestReferencesAreDistinctAndRetainRawComments()
+    {
+        //Arrange
+        BuildTimeEntry().Description = """
+                                       PR#123 customized summary
+                                       PR#456 Project/Repo Pull request title
+                                       PR#123 another description
+                                       """;
+
+        //Act
+        var entries = await GetTimesAsync();
+
+        //Assert
+        var entry = entries.Single();
+        entry.PullRequests.Select(reference => reference.Id).ShouldBe(new[] { 123, 456 });
+        var placeholder = entry.PullRequests.Single(pr => pr.Id == 456);
+        placeholder.Project.ShouldBe("Project");
+        placeholder.RepositoryName.ShouldBe("Repo");
+        placeholder.Title.ShouldBe("Pull request title");
+        placeholder.Url.ShouldEndWith("/Project/_git/Repo/pullRequest/456");
+        entry.PullRequests.First().Title.ShouldBe("PR#123");
+        entry.PullRequests.First().Url.ShouldBe(string.Empty);
+
+        var summary = entry.ParentTaskSummary;
+        summary.ShouldNotBeNull();
+        summary.PullRequests.Select(pr => pr.Id).ShouldBe(new[] { 123, 456 });
+        entry.PullRequests.Add(placeholder);
+        summary.PullRequests.Length.ShouldBe(2);
+        entry.PullRequests.RemoveAt(0);
+        summary.PullRequests.Select(pr => pr.Id).ShouldBe(new[] { 456 });
+        entry.OtherComments.ShouldBeNull();
+        summary.OtherComments.ShouldBeNull();
+        placeholder.ToKimaiDescription().ShouldBe("PR#456 Project/Repo Pull request title");
+    }
+
+    [TestMethod]
+    public async Task PullRequestsWhenAzureDevOpsDisabledRemainOtherComments()
+    {
+        AzureDevOps.Enabled = false;
+        const string description = "PR#123 Project/Repo Title";
+        BuildTimeEntry().Description = description;
+
+        var entry = (await GetTimesAsync()).Single();
+
+        entry.PullRequests.ShouldBeEmpty();
+        entry.OtherComments.ShouldBe(description);
+        entry.ParentTaskSummary.ShouldNotBeNull();
+        entry.ParentTaskSummary.PullRequests.ShouldBeEmpty();
+        entry.ParentTaskSummary.OtherComments.ShouldBe(description);
+    }
+
     #endregion Comments
 
     #region WorkItems

@@ -3,6 +3,8 @@ using Flurl;
 using Satori.AppServices.Services;
 using Satori.AppServices.ViewModels;
 using Satori.AppServices.ViewModels.DailyStandUps;
+using Satori.AppServices.ViewModels.PullRequests;
+using System.Collections.Concurrent;
 using System.Timers;
 using Microsoft.VisualStudio.Threading;
 using Timer = System.Timers.Timer;
@@ -47,7 +49,7 @@ public partial class DailyStandUps
         var period = GetPeriodFromUrl();
         DateSelector = new DateSelectorViewModel(CurrentUser.FirstDayOfWeek, StandUpService);
         DateSelector.DateChangingAsync += DateChangingAsync;
-        DateSelector.DateChanged += DateChanged;
+        DateSelector.DateChanged += DateChangedAsync;
         await DateSelector.ChangePeriodAsync(period);
     }
 
@@ -75,6 +77,7 @@ public partial class DailyStandUps
     }
 
     private Period CurrentPeriod { get; set; }
+
     private async Task DateChangingAsync(object? sender, EventArgs eventArgs)
     {
         InLoading = true;
@@ -101,13 +104,91 @@ public partial class DailyStandUps
         await DateSelector.RefreshAsync();
     }
 
-    private void DateChanged(object? sender, DateChangedEventArgs eventArgs)
+    private async Task DateChangedAsync(object? sender, DateChangedEventArgs eventArgs)
     {
-        Period = eventArgs.Period;
-
+        var period = eventArgs.Period;
+        Period = period;
+        InLoading = true;
         StartRunningTaskTimer();
+        StateHasChanged();
 
-        InLoading = false;
+        try
+        {
+            await Task.Yield();
+            await StandUpService.GetWorkItemsAsync(period);
+            StateHasChanged();
+            await LoadPullRequestsAsync(period);
+        }
+        finally
+        {
+            if (ReferenceEquals(Period, period))
+            {
+                InLoading = false;
+                StateHasChanged();
+            }
+        }
+    }
+
+    private async Task LoadPullRequestsAsync(PeriodSummary period)
+    {
+        var pullRequests = period.TimeEntries.SelectMany(entry => entry.PullRequests).ToArray();
+        if (pullRequests.Length == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            await InvokeAsync(StateHasChanged);
+            await Task.Yield();
+
+            var loadedPullRequests = new ConcurrentBag<PullRequest>();
+            await LoadPullRequestsAsync(pullRequests, loadedPullRequests);
+
+            var pullRequestsById = loadedPullRequests.ToDictionary(pr => pr.Id);
+            ReplacePullRequestPlaceholders(period, pullRequestsById);
+
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Failed to load stand-up pull requests");
+            AlertService.BroadcastAlert(exception);
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private Task LoadPullRequestsAsync(PullRequest[] pullRequests, ConcurrentBag<PullRequest> loadedPullRequests)
+    {
+        return Parallel.ForEachAsync(
+            pullRequests.Select(pr => pr.Id).Distinct(),
+            new ParallelOptions { MaxDegreeOfParallelism = 4 },
+            async (id, _) =>
+            {
+                try
+                {
+                    loadedPullRequests.Add(await PullRequestService.GetPullRequestAsync(id));
+                }
+                catch (Exception exception)
+                {
+                    Logger.LogError(exception, "Failed to load pull request {PullRequestId} for the stand-up", id);
+                    await InvokeAsync(() => AlertService.BroadcastAlert(exception));
+                }
+            });
+    }
+
+    private static void ReplacePullRequestPlaceholders(PeriodSummary period, Dictionary<int, PullRequest> pullRequestsById)
+    {
+        foreach (var entry in period.TimeEntries)
+        {
+            for (var i = 0; i < entry.PullRequests.Count; i++)
+            {
+                if (pullRequestsById.TryGetValue(entry.PullRequests[i].Id, out var pullRequest))
+                {
+                    entry.PullRequests[i] = pullRequest;
+                }
+            }
+        }
     }
 
     private void StartRunningTaskTimer()
@@ -142,8 +223,21 @@ public partial class DailyStandUps
         RunningTimeEntry = null;
         RunningTimeEntryTimer?.Stop();
     }
-    private void OnSavedDialog()
+    private async Task OnSavedDialogAsync()
     {
+        var period = Period;
+        InLoading = true;
+        try
+        {
+            await LoadPullRequestsAsync(period);
+        }
+        finally
+        {
+            if (ReferenceEquals(Period, period))
+            {
+                InLoading = false;
+            }
+        }
     }
     private void OnClosedDialog()
     {
@@ -289,7 +383,7 @@ public partial class DailyStandUps
 public class DateSelectorViewModel(DayOfWeek firstDayOfWeek, StandUpService? standUpService)
 {
     public event AsyncEventHandler<EventArgs>? DateChangingAsync;
-    public event EventHandler<DateChangedEventArgs>? DateChanged;
+    public event AsyncEventHandler<DateChangedEventArgs>? DateChanged;
 
     private DayOfWeek FirstDayOfWeek { get; } = firstDayOfWeek;
 
@@ -351,15 +445,12 @@ public class DateSelectorViewModel(DayOfWeek firstDayOfWeek, StandUpService? sta
     {
         if (standUpService == null)
         {
-            OnDateChanged(PeriodSummary.CreateEmpty());
+            await OnDateChanged(PeriodSummary.CreateEmpty());
             return;
         }
 
         var period = await standUpService.GetStandUpPeriodAsync(BeginDate, EndDate);
-        OnDateChanged(period);
-
-        await Task.Yield();
-        await standUpService.GetWorkItemsAsync(period);
+        await OnDateChanged(period);
     }
 
     private async Task OnDateChangingAsync()
@@ -370,9 +461,12 @@ public class DateSelectorViewModel(DayOfWeek firstDayOfWeek, StandUpService? sta
         }
     }
 
-    private void OnDateChanged(PeriodSummary days)
+    private async Task OnDateChanged(PeriodSummary days)
     {
-        DateChanged?.Invoke(this, new DateChangedEventArgs(days));
+        if (DateChanged != null)
+        {
+            await DateChanged.InvokeAsync(this, new DateChangedEventArgs(days));
+        }
     }
 
 

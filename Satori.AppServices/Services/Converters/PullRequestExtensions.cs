@@ -8,6 +8,27 @@ namespace Satori.AppServices.Services.Converters;
 
 internal static class PullRequestExtensions
 {
+    public static PullRequest CreatePullRequestPlaceholder(this CommentParsing.PullRequestComment comment, Uri azureDevOpsOrgUrl) =>
+        new()
+        {
+            Id = comment.Id,
+            Project = comment.Project,
+            RepositoryName = comment.RepositoryName,
+            Title = string.IsNullOrEmpty(comment.Title) ? $"PR#{comment.Id}" : comment.Title,
+            Url = string.IsNullOrEmpty(comment.Project) || string.IsNullOrEmpty(comment.RepositoryName)
+                ? string.Empty
+                : azureDevOpsOrgUrl.AppendPathSegment(comment.Project)
+                    .AppendPathSegment("_git")
+                    .AppendPathSegment(comment.RepositoryName)
+                    .AppendPathSegment("pullRequest")
+                    .AppendPathSegment(comment.Id),
+            Status = Status.Open,
+            CreatedBy = ViewModels.Person.Empty,
+            Reviews = [],
+            WorkItems = [],
+            Labels = [],
+        };
+
     public static PullRequest ToViewModel(this PullRequestDto pr)
     {
         ArgumentNullException.ThrowIfNull(pr);

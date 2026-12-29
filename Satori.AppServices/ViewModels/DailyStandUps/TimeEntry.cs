@@ -44,6 +44,7 @@ public class TimeEntry : ISummary, ITimeRange
     /// </remarks>
     public TimeSpan? TimeRemaining { get; set; }
 
+    public List<PullRequests.PullRequest> PullRequests { get; init; } = [];
     public string? Accomplishments { get; set; }
     public string? Impediments { get; set; }
     public string? Learnings { get; set; }

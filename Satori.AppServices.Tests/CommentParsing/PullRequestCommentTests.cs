@@ -23,6 +23,22 @@ public class PullRequestCommentTests
     }
 
     [TestMethod]
+    [DataRow("PR#123 Project Name/Repo Title with spaces", "Project Name", "Repo", "Title with spaces")]
+    [DataRow("!123 Project/Repo Title", "Project", "Repo", "Title")]
+    [DataRow("PR#123 Project/Repo", "Project", "Repo", "")]
+    [DataRow("PR#123", "", "", "")]
+    [DataRow("PR#123 custom message", "", "", "")]
+    public void FromVisitor_ParsesOptionalMetadata(string text, string project, string repository, string title)
+    {
+        var actual = PullRequestComment.FromVisitor(text);
+
+        actual.ShouldNotBeNull();
+        actual.Project.ShouldBe(project);
+        actual.RepositoryName.ShouldBe(repository);
+        actual.Title.ShouldBe(title);
+    }
+
+    [TestMethod]
     [DataRow("PR#1234suffix")]
     [DataRow("D#1234")]
     [DataRow("PR#")]

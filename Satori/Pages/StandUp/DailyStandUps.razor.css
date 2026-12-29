@@ -267,5 +267,11 @@
     font-weight: bold;
 }
 
+.standup-pull-requests {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin: 3px 0;
+}
 
 
