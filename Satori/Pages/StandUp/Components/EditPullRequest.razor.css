@@ -12,14 +12,17 @@
     font-weight: bold;
 }
 
-.add-row button {
+.add-row ::deep .add-button {
     margin: 5px;
+    min-width: 0;
+    padding: 1px 6px;
+    font-size: 0.8rem;
     border: 1px solid black;
     border-radius: 5px;
     background-color: white;
 }
 
-.add-row button::before {
+.add-row ::deep button::before {
     content: "➕";
 }
 

@@ -203,6 +203,6 @@ table td:last-child {
 .add-button-icon {
     opacity: 0.5;
 }
-.btn-add-comment:hover .add-button-icon {
+.dialog-body ::deep .btn-add-comment:hover .add-button-icon {
     opacity: 1;
 }

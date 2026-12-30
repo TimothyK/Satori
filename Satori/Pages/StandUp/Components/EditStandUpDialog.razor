@@ -3,6 +3,7 @@
 @using Satori.AppServices.Services
 @using Satori.AppServices.Services.Abstractions
 @using Satori.Pages.StandUp.Components.ViewModels
+@using MudBlazor
 
 @inject IConnectionSettingsStore ConnectionSettingsStore
 @inject StandUpService StandUpService
@@ -119,16 +120,16 @@
                 </table>
                 @foreach (var type in AllCommentTypes())
                 {
-                    <button class="btn-add-comment" @onclick="() => AddComment(type)">
+                    <MudButton Variant="Variant.Outlined" Size="Size.Small" Class="btn-add-comment ma-1" Style="text-transform: none;" OnClick="() => AddComment(type)">
                         <span class="add-button-icon">@type.Icon</span> Add @type.AddButtonLabel
-                    </button>
+                    </MudButton>
                 }
                 <span class="validation-error">@CommentRequiredValidationMessage</span>
             </div>
         </div>
         <div class="dialog-buttonbar">
-            <button type="button" class="btn btn-outline-primary btn-priority" @onclick="SaveClickAsync" title="Save changes">Save</button>
-            <button type="button" class="btn btn-outline-secondary btn-priority" @onclick="CloseClickAsync" title="Exit with no changes">Cancel</button>
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Style="text-transform: none;" OnClick="SaveClickAsync" title="Save changes">Save</MudButton>
+            <MudButton Variant="Variant.Outlined" Color="Color.Secondary" Style="text-transform: none;" OnClick="CloseClickAsync" title="Exit with no changes">Cancel</MudButton>
         </div>
     </div>
 </div>

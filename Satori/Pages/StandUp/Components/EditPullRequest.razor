@@ -1,6 +1,7 @@
 @using Satori.AppServices.Services
 @using Satori.AppServices.Services.Abstractions
 @using Satori.Pages.SprintBoard
+@using MudBlazor
 @implements IDisposable
 
 @inject PullRequestService PullRequestService
@@ -13,7 +14,7 @@
             <input type="text" @ref="ViewModel.TextBox" placeholder="@ViewModel.Type.PlaceholderText"
                    @bind="PullRequestInput.TextInput" @bind:event="oninput" @onkeyup="AddKeyUpAsync" disabled="@IsLoading" />
         </div>
-        <button type="button" class="add-button" @onclick="AddAsync" disabled="@IsLoading">Add</button>
+        <MudButton Variant="Variant.Outlined" Size="Size.Small" Style="text-transform: none;" Class="add-button" OnClick="AddAsync" Disabled="@IsLoading">Add</MudButton>
         <div class="validation-error">@PullRequestInput.ValidationErrorMessage</div>
     </div>
 }
