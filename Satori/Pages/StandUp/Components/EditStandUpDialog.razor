@@ -90,7 +90,7 @@
                     </tr>
                     @foreach (var comment in Comments)
                     {
-                        <tr>
+                        <tr @key="comment">
                             @foreach (var entry in TimeEntries)
                             {
                                 <td>
@@ -101,6 +101,10 @@
                                 @if (comment is WorkItemCommentViewModel workItemComment)
                                 {
                                     <EditWorkItem ViewModel="workItemComment" Activity="Activity"></EditWorkItem>
+                                }
+                                else if (comment is PullRequestCommentViewModel pullRequestComment)
+                                {
+                                    <EditPullRequest ViewModel="pullRequestComment" />
                                 }
                                 else
                                 {

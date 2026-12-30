@@ -93,6 +93,7 @@ public partial class EditStandUpDialog
     private List<CommentViewModel> BuildComments()
     {
         var comments = BuildWorkItemComments()
+            .Concat(BuildPullRequestComments())
             .Concat(BuildTextComments())
             .ToList();
 
@@ -116,6 +117,15 @@ public partial class EditStandUpDialog
                     , Period
                 ).With(x => x.WorkItemActivatedAsync += OnWorkItemActivatedAsync))
             .ToList();
+    }
+
+    private IEnumerable<CommentViewModel> BuildPullRequestComments()
+    {
+        return TimeEntries
+            .SelectMany(entry => entry.PullRequests)
+            .DistinctBy(pr => pr.Id)
+            .Select(pr => PullRequestCommentViewModel.FromExisting(pr, TimeEntries)
+                .With(vm => vm.PullRequestActivatedAsync += OnPullRequestActivatedAsync));
     }
 
     private List<CommentViewModel> BuildTextComments()
@@ -145,12 +155,7 @@ public partial class EditStandUpDialog
 
     private static IEnumerable<(CommentType, string)> SplitComment(CommentType type, TimeEntry timeEntry)
     {
-        //TODO: This will get undone when we add support for PullRequest comments to this dialog.  It should be just `var value = type.GetComment(timeEntry);`
-        var value = type == CommentType.Other
-            ? string.Join(Environment.NewLine, new[] { timeEntry.OtherComments }
-                .Where(comment => !string.IsNullOrEmpty(comment))
-                .Concat(timeEntry.PullRequests.Select(pr => pr.ToKimaiDescription())))
-            : type.GetComment(timeEntry);
+        var value = type.GetComment(timeEntry);
 
         if (value == null)
         {
@@ -244,14 +249,15 @@ public partial class EditStandUpDialog
 
     private void AddComment(CommentType type)
     {
-        var comment = type == CommentType.WorkItem
-            ? WorkItemCommentViewModel.FromNew(TimeEntries, Period).With(x => x.WorkItemActivatedAsync += OnWorkItemActivatedAsync)
+        var comment = type == CommentType.WorkItem ? WorkItemCommentViewModel.FromNew(TimeEntries, Period).With(x => x.WorkItemActivatedAsync += OnWorkItemActivatedAsync)
+            : type == CommentType.PullRequest ? PullRequestCommentViewModel.FromNew(TimeEntries).With(x => x.PullRequestActivatedAsync += OnPullRequestActivatedAsync)
             : CommentViewModel.FromNew(type, TimeEntries);
 
         comment.HasChanged += OnCommentHasChanged;
 
         Comments.Add(comment);
         FocusRequest = comment;
+        Validate();
     }
 
     private void OnCommentHasChanged(object? sender, EventArgs e)
@@ -279,6 +285,34 @@ public partial class EditStandUpDialog
                 }
             }
         }
+        StateHasChanged();
+    }
+
+    private async Task OnPullRequestActivatedAsync(object? sender, EventArgs e)
+    {
+        var pullRequest = sender as PullRequestCommentViewModel
+                          ?? throw new ArgumentException($"value should be a {nameof(PullRequestCommentViewModel)}", nameof(sender));
+
+        var otherPullRequests = Comments
+            .OfType<PullRequestCommentViewModel>()
+            .Where(vm => vm != pullRequest && vm.PullRequest?.Id == pullRequest.PullRequest?.Id)
+            .ToArray();
+
+        foreach (var other in otherPullRequests)
+        {
+            Comments.Remove(other);
+            other.HasChanged -= OnCommentHasChanged;
+            other.PullRequestActivatedAsync -= OnPullRequestActivatedAsync;
+
+            foreach (var entry in TimeEntries)
+            {
+                if (other.IsActive[entry] && !pullRequest.IsActive[entry])
+                {
+                    await pullRequest.ToggleActiveAsync(entry);
+                }
+            }
+        }
+        Validate();
         StateHasChanged();
     }
 

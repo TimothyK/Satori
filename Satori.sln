@@ -1,7 +1,7 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio Version 17
-VisualStudioVersion = 17.8.34511.84
+# Visual Studio Version 18
+VisualStudioVersion = 18.13.12514.329 stable
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Satori.AzureDevOps", "Satori.AzureDevOps\Satori.AzureDevOps.csproj", "{23A97764-FAC8-4ADD-9073-B5CC7E2A4616}"
 EndProject
@@ -33,6 +33,8 @@ EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Satori.Converters.Tests", "Satori.Converters.Tests\Satori.Converters.Tests.csproj", "{021D5FD2-BD0F-4BA7-87D1-5513A5EC8F70}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Satori.TimeServices.Tests", "Satori.TimeServices.Tests\Satori.TimeServices.Tests.csproj", "{4FC5A1E9-F602-4532-84A1-172693215E54}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Satori.Tests", "Satori.Tests\Satori.Tests.csproj", "{DABB0B80-4F6A-8FE9-4D17-A8BE1C111FA7}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -92,6 +94,10 @@ Global
 		{4FC5A1E9-F602-4532-84A1-172693215E54}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{4FC5A1E9-F602-4532-84A1-172693215E54}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{4FC5A1E9-F602-4532-84A1-172693215E54}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DABB0B80-4F6A-8FE9-4D17-A8BE1C111FA7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DABB0B80-4F6A-8FE9-4D17-A8BE1C111FA7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DABB0B80-4F6A-8FE9-4D17-A8BE1C111FA7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DABB0B80-4F6A-8FE9-4D17-A8BE1C111FA7}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

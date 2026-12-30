@@ -1,0 +1,28 @@
+.add-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.add-row .comment-box::before {
+    content: "PR#";
+    font-size: 0.75em;
+    vertical-align: top;
+    margin-right: 3px;
+    font-weight: bold;
+}
+
+.add-row button {
+    margin: 5px;
+    border: 1px solid black;
+    border-radius: 5px;
+    background-color: white;
+}
+
+.add-row button::before {
+    content: "➕";
+}
+
+.validation-error {
+    font-size: 0.8em;
+}
