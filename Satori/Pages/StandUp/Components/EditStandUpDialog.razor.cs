@@ -1,6 +1,9 @@
 ﻿using System.Text;
 using CodeMonkeyProjectiles.Linq;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.Logging;
+using Satori.AppServices.ViewModels.PullRequests;
+using Satori.AppServices.ViewModels.WorkItems;
 using Satori.AppServices.Services.CommentParsing;
 using Satori.AppServices.ViewModels;
 using Satori.AppServices.ViewModels.DailyStandUps;
@@ -179,6 +182,11 @@ public partial class EditStandUpDialog
     {
         await OnOpening.InvokeAsync();
         DialogVisible = VisibleCssClass.Visible;
+        LinkedPullRequests = [];
+        if (ConnectionSettingsStore.GetAzureDevOpsSettings().Enabled)
+        {
+            await LoadLinkedPullRequestsAsync();
+        }
     }
 
     private async Task CloseClickAsync()
@@ -246,6 +254,87 @@ public partial class EditStandUpDialog
     #endregion Save/Close Dialog
 
     #region Add Comment
+
+    private PullRequest[] LinkedPullRequests { get; set; } = [];
+
+    private async Task LoadLinkedPullRequestsAsync()
+    {
+        LinkedPullRequests = [];
+        var workItems = Comments.OfType<WorkItemCommentViewModel>()
+            .SelectWhereHasValue(vm => vm.WorkItem)
+            .ToArray();
+        var parents = new List<WorkItem>();
+        foreach (var parent in workItems.SelectWhereHasValue(wi => wi.Parent).DistinctBy(wi => wi.Id))
+        {
+            if (parent.Type != WorkItemType.Unknown)
+            {
+                parents.Add(parent);
+                continue;
+            }
+
+            var loadedParent = await StandUpService.GetWorkItemAsync(parent.Id);
+            if (loadedParent != null)
+            {
+                parents.Add(loadedParent);
+            }
+            else
+            {
+                AlertService.BroadcastAlert($"Parent work item D#{parent.Id} could not be loaded for linked pull requests.");
+            }
+        }
+
+        var ids = workItems.Concat(parents)
+            .SelectMany(wi => wi.PullRequests)
+            .Select(pr => pr.Id)
+            .Distinct()
+            .OrderBy(id => id);
+        var pullRequests = new List<PullRequest>();
+        foreach (var id in ids)
+        {
+            try
+            {
+                var pr = await PullRequestService.GetPullRequestAsync(id);
+                if (pr.Status != Status.Abandoned)
+                {
+                    pullRequests.Add(pr);
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError(ex, "Failed to load linked pull request {PullRequestId}", id);
+                AlertService.BroadcastAlert(ex);
+            }
+        }
+        if (workItems.SequenceEqual(Comments.OfType<WorkItemCommentViewModel>().SelectWhereHasValue(vm => vm.WorkItem)))
+        {
+            LinkedPullRequests = pullRequests.ToArray();
+        }
+    }
+
+    private async Task AddLinkedPullRequestAsync(PullRequest pullRequest)
+    {
+        var comment = Comments.OfType<PullRequestCommentViewModel>()
+            .FirstOrDefault(vm => vm.PullRequest?.Id == pullRequest.Id);
+        if (comment == null)
+        {
+            comment = PullRequestCommentViewModel.FromNew(TimeEntries);
+            comment.PullRequestActivatedAsync += OnPullRequestActivatedAsync;
+            comment.HasChanged += OnCommentHasChanged;
+            comment.SetPullRequest(pullRequest);
+            Comments.Add(comment);
+        }
+        else
+        {
+            comment.SetPullRequest(pullRequest);
+        }
+
+        var entry = TimeEntries.Last();
+        if (!comment.IsActive[entry])
+        {
+            await comment.ToggleActiveAsync(entry);
+        }
+        Validate();
+    }
 
     private void AddComment(CommentType type)
     {

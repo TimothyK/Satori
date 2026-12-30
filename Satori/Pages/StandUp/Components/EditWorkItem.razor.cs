@@ -2,7 +2,6 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
-using Satori.AppServices.Services;
 using Satori.AppServices.ViewModels;
 using Satori.AppServices.ViewModels.DailyStandUps;
 using Satori.AppServices.ViewModels.WorkItems;
@@ -15,6 +14,7 @@ public partial class EditWorkItem
 {
     [Parameter] public required WorkItemCommentViewModel ViewModel { get; set; }
     [Parameter] public required ActivitySummary Activity { get; set; }
+    [Parameter] public EventCallback OnWorkItemChanged { get; set; }
 
     private Person CurrentUser { get; set; } = Person.Empty;
 
@@ -109,6 +109,7 @@ public partial class EditWorkItem
         ViewModel.SetWorkItem(workItem);
 
         await ShowChildrenAsync();
+        await OnWorkItemChanged.InvokeAsync();
     }
 
     public async Task ToggleAddChildAsync()

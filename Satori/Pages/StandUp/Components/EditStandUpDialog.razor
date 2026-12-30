@@ -1,13 +1,18 @@
-﻿@using Satori.AppServices.Extensions
+﻿@using System.Globalization
+@using Satori.AppServices.Extensions
 @using Satori.AppServices.Models
 @using Satori.AppServices.Services
 @using Satori.AppServices.Services.Abstractions
 @using Satori.Pages.StandUp.Components.ViewModels
+@using Satori.AppServices.ViewModels.PullRequests
 @using MudBlazor
+@using Satori.AppServices.Services.CommentParsing
 
 @inject IConnectionSettingsStore ConnectionSettingsStore
 @inject StandUpService StandUpService
 @inject WorkItemUpdateService WorkItemUpdateService
+@inject PullRequestService PullRequestService
+@inject ILogger<EditStandUpDialog> Logger
 @inject IAlertService AlertService
 
 @if(TimeEntries.Length == 0)
@@ -41,7 +46,7 @@
                         @foreach (var entry in TimeEntries)
                         {
                             <td class="time-value @(entry.IsOverlapping ? "overlapping" : "")">
-                                @entry.Begin.ToString("HH:mm") 
+                                @entry.Begin.ToString("HH:mm", CultureInfo.CurrentCulture)
                                 to
                                 @if (entry.End == null)
                                 {
@@ -49,7 +54,7 @@
                                 }
                                 else
                                 {
-                                    @entry.End?.ToString("HH:mm")
+                                    @entry.End?.ToString("HH:mm", CultureInfo.CurrentCulture)
                                 }
                             </td>
                         }
@@ -57,7 +62,7 @@
                             <div class="flex-row">
                                 <div class="validation-error">@TimeOverlappingValidationMessage</div>
                                 <div class="flex-center-whitespace"></div>
-                                <div class="date-header">@TimeEntries.First().Begin.ToString("D")</div>
+                                <div class="date-header">@TimeEntries.First().Begin.ToString("D", CultureInfo.CurrentCulture)</div>
                             </div>
                         </td>
                     </tr>
@@ -101,7 +106,7 @@
                             <td>
                                 @if (comment is WorkItemCommentViewModel workItemComment)
                                 {
-                                    <EditWorkItem ViewModel="workItemComment" Activity="Activity"></EditWorkItem>
+                                    <EditWorkItem ViewModel="workItemComment" Activity="Activity" OnWorkItemChanged="LoadLinkedPullRequestsAsync"></EditWorkItem>
                                 }
                                 else if (comment is PullRequestCommentViewModel pullRequestComment)
                                 {
@@ -120,9 +125,32 @@
                 </table>
                 @foreach (var type in AllCommentTypes())
                 {
-                    <MudButton Variant="Variant.Outlined" Size="Size.Small" Class="btn-add-comment ma-1" Style="text-transform: none;" OnClick="() => AddComment(type)">
-                        <span class="add-button-icon">@type.Icon</span> Add @type.AddButtonLabel
-                    </MudButton>
+                    @if (type == CommentType.PullRequest)
+                    {
+                        <span class="pr-split-button">
+                            <MudSplitButton Label="Add Pull Request" Variant="Variant.Outlined" Size="Size.Small" Class="ma-1"
+                                            OnClick="() => AddComment(type)">
+                                <div class="pr-menu">
+                                    <MudMenuItem OnClick="() => AddComment(type)" Class="pr-menu-option">Add Pull Request</MudMenuItem>
+                                    @foreach (var pr in LinkedPullRequests)
+                                    {
+                                        <MudMenuItem @key="pr.Id" OnClick="() => AddLinkedPullRequestAsync(pr)" Class="pr-menu-option">
+                                            <span class="linked-pr-menu-item">
+                                                <img src="@pr.CreatedBy.AvatarUrl" alt="@pr.CreatedBy.DisplayName" title="@pr.CreatedBy.DisplayName" />
+                                                <span>@pr.ToKimaiDescription()@(pr.Status == Status.Complete ? " ✔️" : "")</span>
+                                            </span>
+                                        </MudMenuItem>
+                                    }
+                                </div>
+                            </MudSplitButton>
+                        </span>
+                    }
+                    else
+                    {
+                        <MudButton Variant="Variant.Outlined" Size="Size.Small" Class="btn-add-comment ma-1" Style="text-transform: none;" OnClick="() => AddComment(type)">
+                            <span class="add-button-icon">@type.Icon</span> Add @type.AddButtonLabel
+                        </MudButton>
+                    }
                 }
                 <span class="validation-error">@CommentRequiredValidationMessage</span>
             </div>
