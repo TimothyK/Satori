@@ -1,6 +1,4 @@
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
-using Satori.AppServices.Services;
 using Satori.AppServices.Services.Abstractions;
 using Satori.AppServices.ViewModels;
 using Satori.AppServices.ViewModels.DailyStandUps;
@@ -8,15 +6,11 @@ using Satori.AppServices.ViewModels.PullRequests;
 using Satori.AppServices.ViewModels.WorkItems;
 using Satori.AzureDevOps;
 using Satori.AzureDevOps.Models;
-using Satori.Kimai;
-using Satori.Pages.StandUp.Components;
-using Satori.Pages.StandUp.Components.ViewModels;
+using Satori.Pages.Components.TimeEditor.ViewModels;
 using Satori.Tests.TestDoubles;
 using Shouldly;
-using System.Reflection;
 using PullRequest = Satori.AppServices.ViewModels.PullRequests.PullRequest;
 using WorkItem = Satori.AppServices.ViewModels.WorkItems.WorkItem;
-
 namespace Satori.Tests.PullRequests;
 
 [TestClass]
@@ -24,7 +18,6 @@ public class LinkedWorkItemMenuTests
 {
     #region Arrange
 
-    private const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
     private static readonly Person CurrentUser = Person.Anyone;
 
     private static WorkItem BuildWorkItem(int id, WorkItemType type, Person? assignedTo = null,
@@ -41,43 +34,26 @@ public class LinkedWorkItemMenuTests
         CreatedBy = Person.Empty, Status = Status.Open, Reviews = [], WorkItems = [], Labels = []
     };
 
-    private static TestEditStandUpDialog BuildDialog(Mock<IAzureDevOpsServer> server, Mock<IAlertService> alerts,
+    private static TestEditTimeDialog BuildDialog(Mock<IAzureDevOpsServer> azureDevOpsServer, Mock<IAlertService> alertServer,
         params PullRequest[] pullRequests)
     {
         var entry = new TimeEntry { ParentActivitySummary = null! };
-        var dialog = new TestEditStandUpDialog([entry]);
-        var kimai = Mock.Of<IKimaiServer>();
-        SetPrivateProperty(dialog, "Comments", pullRequests.Select(pr => (CommentViewModel)
-            PullRequestCommentViewModel.FromExisting(pr, [entry])).ToList());
-        SetPrivateProperty(dialog, "PullRequestService", new PullRequestService(server.Object, NullLoggerFactory.Instance,
-            alerts.Object, kimai));
-        var userService = new UserService(server.Object, kimai, alerts.Object);
-        SetPrivateProperty(dialog, "UserService", userService);
-        SetPrivateProperty(dialog, "StandUpService", new StandUpService(kimai, server.Object, userService,
-            Mock.Of<IDailyActivityExporter>(), Mock.Of<ITaskAdjustmentExporter>(), NullLoggerFactory.Instance, alerts.Object));
-        SetPrivateProperty(dialog, "AlertService", alerts.Object);
-        SetPrivateProperty(dialog, "Logger", NullLogger<EditStandUpDialog>.Instance);
+        var dialog = TestEditTimeDialog.Create(azureDevOpsServer, alertServer, [entry]);
+        dialog.Comments = pullRequests.Select(CommentViewModel (pr) => PullRequestCommentViewModel.FromExisting(pr, [entry])).ToList();
         return dialog;
     }
-
-    private static void SetPrivateProperty(EditStandUpDialog dialog, string name, object value) =>
-        typeof(EditStandUpDialog).GetProperty(name, PrivateInstance)!.SetValue(dialog, value);
 
     #endregion Arrange
 
     #region Act
 
     private static WorkItem[] GetChoices(params WorkItem[] linkedWorkItems) =>
-        (WorkItem[])typeof(EditStandUpDialog).GetMethod("GetLinkedWorkItemChoices", BindingFlags.Static | BindingFlags.NonPublic)!
-            .Invoke(null, [linkedWorkItems, CurrentUser])!;
+        TestEditTimeDialog.GetLinkedWorkItemChoices(linkedWorkItems, CurrentUser);
 
-    private static List<CommentViewModel> GetComments(EditStandUpDialog dialog) =>
-        (List<CommentViewModel>)typeof(EditStandUpDialog).GetProperty("Comments", PrivateInstance)!.GetValue(dialog)!;
-
-    private static async Task<WorkItem[]> LoadLinkedWorkItemsAsync(EditStandUpDialog dialog)
+    private static async Task<WorkItem[]> LoadLinkedWorkItemsAsync(TestEditTimeDialog dialog)
     {
-        await (Task)typeof(EditStandUpDialog).GetMethod("LoadLinkedWorkItemsAsync", PrivateInstance)!.Invoke(dialog, null)!;
-        return (WorkItem[])typeof(EditStandUpDialog).GetProperty("LinkedWorkItems", PrivateInstance)!.GetValue(dialog)!;
+        await dialog.LoadLinkedWorkItemsAsync();
+        return dialog.LinkedWorkItems;
     }
 
     #endregion Act
@@ -164,7 +140,7 @@ public class LinkedWorkItemMenuTests
         var dialog = BuildDialog(server, alerts, BuildPr(1), BuildPr(1));
 
         var choicesBefore = await LoadLinkedWorkItemsAsync(dialog);
-        foreach (var comment in GetComments(dialog).Cast<PullRequestCommentViewModel>())
+        foreach (var comment in dialog.Comments.Cast<PullRequestCommentViewModel>())
         {
             comment.SetPullRequest(BuildPr(2));
         }
@@ -188,7 +164,7 @@ public class LinkedWorkItemMenuTests
         var failure = new InvalidOperationException("Link lookup failed");
         server.Setup(s => s.GetPullRequestWorkItemIdsAsync(It.IsAny<PullRequestId>())).ThrowsAsync(failure);
         var dialog = BuildDialog(server, alerts, BuildPr(1));
-        SetPrivateProperty(dialog, "LinkedWorkItems", new[] { BuildWorkItem(10, WorkItemType.Bug) });
+        dialog.LinkedWorkItems = [BuildWorkItem(10, WorkItemType.Bug)];
 
         //Act
         var choices = await LoadLinkedWorkItemsAsync(dialog);

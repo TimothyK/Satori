@@ -5,10 +5,10 @@ using Satori.AppServices.Services.CommentParsing;
 using Satori.AppServices.ViewModels;
 using Satori.AppServices.ViewModels.DailyStandUps;
 using Satori.AppServices.ViewModels.WorkItems;
-using Satori.Pages.StandUp.Components.ViewModels.Models;
+using Satori.Pages.Components.TimeEditor.ViewModels.Models;
 using WorkItem = Satori.AppServices.ViewModels.WorkItems.WorkItem;
 
-namespace Satori.Pages.StandUp.Components.ViewModels;
+namespace Satori.Pages.Components.TimeEditor.ViewModels;
 
 public class WorkItemCommentViewModel : CommentViewModel
 {

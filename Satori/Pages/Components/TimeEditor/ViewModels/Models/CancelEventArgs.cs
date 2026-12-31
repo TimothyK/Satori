@@ -1,4 +1,4 @@
-﻿namespace Satori.Pages.StandUp.Components.ViewModels.Models;
+﻿namespace Satori.Pages.Components.TimeEditor.ViewModels.Models;
 
 public class CancelEventArgs : EventArgs
 {

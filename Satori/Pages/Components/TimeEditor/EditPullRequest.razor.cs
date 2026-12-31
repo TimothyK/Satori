@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
-using Satori.Pages.StandUp.Components.ViewModels;
+using Satori.Pages.Components.TimeEditor.ViewModels;
 
-namespace Satori.Pages.StandUp.Components;
+namespace Satori.Pages.Components.TimeEditor;
 
 public partial class EditPullRequest
 {

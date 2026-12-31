@@ -7,9 +7,9 @@ using Satori.AppServices.ViewModels.DailyStandUps;
 using Satori.AppServices.ViewModels.PullRequests;
 using Satori.AzureDevOps;
 using Satori.Kimai;
-using Satori.Pages.StandUp.Components;
-using Satori.Pages.StandUp.Components.ViewModels;
-using Satori.Pages.StandUp.Components.ViewModels.Models;
+using Satori.Pages.Components.TimeEditor;
+using Satori.Pages.Components.TimeEditor.ViewModels;
+using Satori.Pages.Components.TimeEditor.ViewModels.Models;
 using Shouldly;
 using PullRequest = Satori.AppServices.ViewModels.PullRequests.PullRequest;
 

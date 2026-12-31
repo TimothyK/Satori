@@ -5,10 +5,10 @@ using Microsoft.JSInterop;
 using Satori.AppServices.ViewModels;
 using Satori.AppServices.ViewModels.DailyStandUps;
 using Satori.AppServices.ViewModels.WorkItems;
-using Satori.Pages.StandUp.Components.ViewModels;
-using Satori.Pages.StandUp.Components.ViewModels.Models;
+using Satori.Pages.Components.TimeEditor.ViewModels;
+using Satori.Pages.Components.TimeEditor.ViewModels.Models;
 
-namespace Satori.Pages.StandUp.Components;
+namespace Satori.Pages.Components.TimeEditor;
 
 public partial class EditWorkItem
 {

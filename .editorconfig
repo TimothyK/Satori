@@ -5,3 +5,6 @@ dotnet_style_prefer_collection_expression = never
 
 # ENC0118: Changes to initialization code may require restarting the application.
 dotnet_diagnostic.ENC0118.severity = none
+
+# ENC0047: Changing visibility of a member requires restarting the application.
+dotnet_diagnostic.ENC0047.severity = none
