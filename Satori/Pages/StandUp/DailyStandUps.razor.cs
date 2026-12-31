@@ -445,12 +445,12 @@ public class DateSelectorViewModel(DayOfWeek firstDayOfWeek, StandUpService? sta
     {
         if (standUpService == null)
         {
-            await OnDateChanged(PeriodSummary.CreateEmpty());
+            await OnDateChangedAsync(PeriodSummary.CreateEmpty());
             return;
         }
 
         var period = await standUpService.GetStandUpPeriodAsync(BeginDate, EndDate);
-        await OnDateChanged(period);
+        await OnDateChangedAsync(period);
     }
 
     private async Task OnDateChangingAsync()
@@ -461,7 +461,7 @@ public class DateSelectorViewModel(DayOfWeek firstDayOfWeek, StandUpService? sta
         }
     }
 
-    private async Task OnDateChanged(PeriodSummary days)
+    private async Task OnDateChangedAsync(PeriodSummary days)
     {
         if (DateChanged != null)
         {

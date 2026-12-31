@@ -1,4 +1,3 @@
-using System.Reflection;
 using Builder;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -12,7 +11,9 @@ using Satori.AzureDevOps;
 using Satori.Kimai;
 using Satori.Pages.StandUp.Components;
 using Satori.Pages.StandUp.Components.ViewModels;
+using Satori.Tests.TestDoubles;
 using Shouldly;
+using System.Reflection;
 using PullRequest = Satori.AppServices.ViewModels.PullRequests.PullRequest;
 using PullRequestDto = Satori.AzureDevOps.Models.PullRequest;
 
@@ -65,13 +66,14 @@ public class LinkedPullRequestMenuTests
         return dto;
     }
 
-    private static EditStandUpDialog BuildDialog(Mock<IAzureDevOpsServer> server, Mock<IAlertService> alerts,
+    private static TestEditStandUpDialog BuildDialog(Mock<IAzureDevOpsServer> server, Mock<IAlertService> alerts,
         params WorkItem[] items)
     {
         var entry = new TimeEntry { ParentActivitySummary = null! };
-        var comments = items.Select(item => (CommentViewModel)WorkItemCommentViewModel.FromExisting(
-            item, [entry], PeriodSummary.CreateEmpty())).ToList();
-        var dialog = new EditStandUpDialog { TimeEntries = [entry] };
+        var comments = items.Select(CommentViewModel (item) => WorkItemCommentViewModel.FromExisting(
+            item, [entry], PeriodSummary.CreateEmpty()))
+            .ToList();
+        var dialog = new TestEditStandUpDialog([entry]);
         SetPrivateProperty(dialog, "Comments", comments);
         SetPrivateProperty(dialog, "PullRequestService", new PullRequestService(server.Object, NullLoggerFactory.Instance,
             alerts.Object, Mock.Of<IKimaiServer>()));
@@ -127,7 +129,7 @@ public class LinkedPullRequestMenuTests
         //Assert
         menus.Select(pr => pr.Id).ShouldBe([1, 2, 4]);
         menus[0].ToKimaiDescription().ShouldBe($"PR#1 {open.Repository.Project.Name}/{open.Repository.Name} {open.Title}");
-        menus[0].CreatedBy.AvatarUrl.ShouldBe(new Uri(open.CreatedBy.ImageUrl));
+        menus[0].CreatedBy.AvatarUrl.ShouldBe(new Uri(open.CreatedBy.ImageUrl!));
         menus[1].Status.ShouldBe(Status.Complete);
         menus[2].Status.ShouldBe(Status.Draft);
         foreach (var id in new[] { 1, 2, 3, 4 })

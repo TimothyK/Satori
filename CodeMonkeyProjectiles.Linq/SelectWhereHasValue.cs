@@ -1,4 +1,6 @@
-﻿using System;
+﻿#nullable enable
+
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -33,7 +35,7 @@ namespace CodeMonkeyProjectiles.Linq
             values
                 .Select(selector)
                 .Where(x => x.HasValue)
-                .Select(x => x.Value);
+                .Select(x => x.GetValueOrDefault());
 
 
         /// <summary>
@@ -51,12 +53,11 @@ namespace CodeMonkeyProjectiles.Linq
         /// </code>
         /// </example>
         /// </remarks>
-        public static IEnumerable<string> SelectWhereHasValue<TSource>(
-            this IEnumerable<TSource> values,
-            Func<TSource, string> selector
-        ) =>
+        public static IEnumerable<string> SelectWhereHasValue<TSource>(this IEnumerable<TSource> values,
+            Func<TSource, string?> selector) =>
             values
                 .Select(selector)
+                .OfType<string>()
                 .Where(x => !string.IsNullOrEmpty(x));
 
         /// <summary>
@@ -75,13 +76,11 @@ namespace CodeMonkeyProjectiles.Linq
         /// </code>
         /// </example>
         /// </remarks>
-        public static IEnumerable<TResult> SelectWhereHasValue<TSource, TResult>(
-            this IEnumerable<TSource> values,
-            Func<TSource, TResult> selector
-        ) where TResult : class =>
+        public static IEnumerable<TResult> SelectWhereHasValue<TSource, TResult>(this IEnumerable<TSource> values,
+            Func<TSource, TResult?> selector) where TResult : class =>
             values
                 .Select(selector)
-                .Where(x => x != null);
+                .OfType<TResult>();
 
 
     }

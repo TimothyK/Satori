@@ -7,11 +7,13 @@
 @using Satori.AppServices.ViewModels.PullRequests
 @using MudBlazor
 @using Satori.AppServices.Services.CommentParsing
+@using Satori.AppServices.ViewModels.WorkItems
 
 @inject IConnectionSettingsStore ConnectionSettingsStore
 @inject StandUpService StandUpService
 @inject WorkItemUpdateService WorkItemUpdateService
 @inject PullRequestService PullRequestService
+@inject UserService UserService
 @inject ILogger<EditStandUpDialog> Logger
 @inject IAlertService AlertService
 
@@ -125,7 +127,25 @@
                 </table>
                 @foreach (var type in AllCommentTypes())
                 {
-                    @if (type == CommentType.PullRequest)
+                    @if (type == CommentType.WorkItem)
+                    {
+                        <span class="work-item-split-button">
+                            <MudSplitButton Label="@($"Add {type.AddButtonLabel}")" Variant="Variant.Outlined" Size="Size.Small" Class="ma-1"
+                                            OnClick="() => AddComment(type)">
+                                <div class="work-item-menu">
+                                    <MudMenuItem OnClick="() => AddComment(type)" Class="work-item-menu-option work-item-unknown">Add @type.AddButtonLabel</MudMenuItem>
+                                    @foreach (var workItem in LinkedWorkItems)
+                                    {
+                                        <MudMenuItem @key="workItem.Id" OnClick="() => AddLinkedWorkItemAsync(workItem)"
+                                                     Class="@($"work-item-menu-option {workItem.Type.CssClass}")">
+                                            @workItem.ToKimaiDescription()@(workItem.State == ScrumState.Done ? " ✔️" : "")
+                                        </MudMenuItem>
+                                    }
+                                </div>
+                            </MudSplitButton>
+                        </span>
+                    }
+                    else if (type == CommentType.PullRequest)
                     {
                         <span class="pr-split-button">
                             <MudSplitButton Label="Add Pull Request" Variant="Variant.Outlined" Size="Size.Small" Class="ma-1"
