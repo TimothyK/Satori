@@ -1,0 +1,14 @@
+.customer-logo {
+    margin: 5px;
+}
+
+.customer-logo img {
+    width: 72px;
+    height: 72px;
+    margin-left: 5px;
+}
+
+.activity-text {
+    font-weight: bold;
+    text-align: right;
+}

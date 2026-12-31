@@ -1,0 +1,13 @@
+<div class="activity-text">
+    <div class="customer-name">@Activity.ParentProjectSummary.CustomerName</div>
+    <div class="project-name">@Activity.ParentProjectSummary.ProjectName</div>
+    <div class="activity-name">@Activity.ActivityName</div>
+</div>
+<div class="customer-logo">
+    @if (Activity.ParentProjectSummary.CustomerUrl != null)
+    {
+        <img src="@Activity.ParentProjectSummary.CustomerUrl"
+             alt="@Activity.ParentProjectSummary.CustomerName"
+             title="@Activity.ParentProjectSummary.CustomerName" />
+    }
+</div>
