@@ -9,11 +9,9 @@ using Satori.AppServices.ViewModels.PullRequests;
 using Satori.AppServices.ViewModels.WorkItems;
 using Satori.AzureDevOps;
 using Satori.Kimai;
-using Satori.Pages.StandUp.Components;
 using Satori.Pages.StandUp.Components.ViewModels;
-using Satori.Tests.TestDoubles;
 using Shouldly;
-using System.Reflection;
+using EditStandUpDialog = Satori.Tests.TestDoubles.TestEditStandUpDialog;
 using PullRequest = Satori.AppServices.ViewModels.PullRequests.PullRequest;
 using PullRequestDto = Satori.AzureDevOps.Models.PullRequest;
 
@@ -23,8 +21,6 @@ namespace Satori.Tests.PullRequests;
 public class LinkedPullRequestMenuTests
 {
     #region Arrange
-
-    private const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
 
     private static WorkItemBuilder BuildWorkItem(int id) => new(id);
 
@@ -66,28 +62,17 @@ public class LinkedPullRequestMenuTests
         return dto;
     }
 
-    private static TestEditStandUpDialog BuildDialog(Mock<IAzureDevOpsServer> server, Mock<IAlertService> alerts,
+    private static EditStandUpDialog BuildDialog(Mock<IAzureDevOpsServer> server, Mock<IAlertService> alerts,
         params WorkItem[] items)
     {
         var entry = new TimeEntry { ParentActivitySummary = null! };
         var comments = items.Select(CommentViewModel (item) => WorkItemCommentViewModel.FromExisting(
             item, [entry], PeriodSummary.CreateEmpty()))
             .ToList();
-        var dialog = new TestEditStandUpDialog([entry]);
-        SetPrivateProperty(dialog, "Comments", comments);
-        SetPrivateProperty(dialog, "PullRequestService", new PullRequestService(server.Object, NullLoggerFactory.Instance,
-            alerts.Object, Mock.Of<IKimaiServer>()));
-        SetPrivateProperty(dialog, "AlertService", alerts.Object);
-        SetPrivateProperty(dialog, "Logger", NullLogger<EditStandUpDialog>.Instance);
+        var dialog = EditStandUpDialog.Create(server, alerts, [entry]);
+        dialog.Comments = comments;
         return dialog;
     }
-
-    private static void SetPrivateProperty(EditStandUpDialog dialog, string name, object value) =>
-        typeof(EditStandUpDialog).GetProperty(name, PrivateInstance)!.SetValue(dialog, value);
-
-    private static List<CommentViewModel> GetComments(EditStandUpDialog dialog) =>
-        (List<CommentViewModel>)typeof(EditStandUpDialog).GetProperty("Comments", PrivateInstance)!
-            .GetValue(dialog)!;
 
     #endregion Arrange
 
@@ -95,11 +80,8 @@ public class LinkedPullRequestMenuTests
 
     private static async Task<PullRequest[]> LoadLinkedPullRequestsAsync(EditStandUpDialog dialog)
     {
-        var task = (Task)typeof(EditStandUpDialog).GetMethod("LoadLinkedPullRequestsAsync", PrivateInstance)!
-            .Invoke(dialog, null)!;
-        await task;
-        return (PullRequest[])typeof(EditStandUpDialog).GetProperty("LinkedPullRequests", PrivateInstance)!
-            .GetValue(dialog)!;
+        await dialog.LoadLinkedPullRequestsAsync();
+        return dialog.LinkedPullRequests;
     }
 
     #endregion Act
@@ -150,7 +132,7 @@ public class LinkedPullRequestMenuTests
         var menusBefore = await LoadLinkedPullRequestsAsync(dialog);
         menusBefore.Select(pr => pr.Id).ShouldBe([1]);
 
-        var workItemComment = GetComments(dialog).Cast<WorkItemCommentViewModel>().Single();
+        var workItemComment = dialog.Comments.Cast<WorkItemCommentViewModel>().Single();
         workItemComment.SetWorkItem(BuildWorkItem(11).AddPrs(2));
 
         //Act

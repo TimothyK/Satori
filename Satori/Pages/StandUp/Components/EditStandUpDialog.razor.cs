@@ -21,7 +21,7 @@ public partial class EditStandUpDialog
     private ProjectSummary Project { get; set; } = null!;
     private PeriodSummary Period => Project.ParentDay.ParentPeriod;
 
-    private List<CommentViewModel> Comments { get; set; } = null!;
+    protected List<CommentViewModel> Comments { get; set; } = null!;
 
     protected override void OnParametersSet()
     {
@@ -257,10 +257,10 @@ public partial class EditStandUpDialog
 
     #region Add Comment
 
-    private PullRequest[] LinkedPullRequests { get; set; } = [];
-    private WorkItem[] LinkedWorkItems { get; set; } = [];
+    protected PullRequest[] LinkedPullRequests { get; set; } = [];
+    protected WorkItem[] LinkedWorkItems { get; set; } = [];
 
-    private async Task LoadLinkedWorkItemsAsync()
+    protected async Task LoadLinkedWorkItemsAsync()
     {
         LinkedWorkItems = [];
         var pullRequests = Comments.OfType<PullRequestCommentViewModel>()
@@ -332,7 +332,7 @@ public partial class EditStandUpDialog
     /// <param name="linkedWorkItems"></param>
     /// <param name="currentUser"></param>
     /// <returns></returns>
-    private static WorkItem[] GetLinkedWorkItemChoices(IEnumerable<WorkItem> linkedWorkItems, Person currentUser)
+    protected static WorkItem[] GetLinkedWorkItemChoices(IEnumerable<WorkItem> linkedWorkItems, Person currentUser)
     {
         var workItems = linkedWorkItems.ToArray();
         var boardItems = workItems.Where(wi => wi.Type.CanAssignToBoard && wi.State != ScrumState.Removed).ToArray();
@@ -372,7 +372,7 @@ public partial class EditStandUpDialog
         Validate();
     }
 
-    private async Task LoadLinkedPullRequestsAsync()
+    protected async Task LoadLinkedPullRequestsAsync()
     {
         LinkedPullRequests = [];
         var workItems = Comments.OfType<WorkItemCommentViewModel>()
