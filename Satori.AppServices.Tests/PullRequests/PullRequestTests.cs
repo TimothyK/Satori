@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 using Satori.AppServices.Services;
 using Satori.AppServices.Tests.Extensions;
 using Satori.AppServices.Tests.TestDoubles;
@@ -109,6 +110,64 @@ public class PullRequestTests
         actual.Id.ShouldBe(pr.PullRequestId);
     }
 
+    [TestMethod]
+    public async Task GetPullRequestById()
+    {
+        var expected = BuildPullRequest();
+        var service = _serviceProvider.GetRequiredService<PullRequestService>();
+
+        var actual = await service.GetPullRequestAsync(expected.PullRequestId);
+
+        actual.Id.ShouldBe(expected.PullRequestId);
+        actual.Title.ShouldBe(expected.Title);
+        actual.RepositoryName.ShouldBe(expected.Repository.Name);
+        actual.Project.ShouldBe(expected.Repository.Project.Name);
+    }
+
+    [TestMethod]
+    public async Task GetPullRequestById_LoadsMergeVersions()
+    {
+        var builder = _serviceProvider.GetRequiredService<AzureDevOpsDatabaseBuilder>()
+            .BuildPullRequest().AddGitTag("v1.2.3").AddGitTag("v1.2.4");
+        var service = _serviceProvider.GetRequiredService<PullRequestService>();
+
+        var actual = await service.GetPullRequestAsync(builder.PullRequest.PullRequestId);
+
+        actual.VersionTags.ShouldBe(["v1.2.3", "v1.2.4"], ignoreOrder: true);
+    }
+
+    [TestMethod]
+    public async Task GetPullRequestById_OpenDoesNotLoadMergeVersions()
+    {
+        var expected = BuildPullRequest();
+        var service = _serviceProvider.GetRequiredService<PullRequestService>();
+
+        var actual = await service.GetPullRequestAsync(expected.PullRequestId);
+
+        actual.VersionTags.ShouldBeEmpty();
+        _serviceProvider.GetRequiredService<TestAzureDevOpsServer>().Mock.Verify(
+            server => server.GetTagsOfMergeAsync(It.IsAny<PullRequest>()), Times.Never);
+    }
+
+    [TestMethod]
+    public async Task GetPullRequestById_MergeVersionsDeniedRetainsPullRequest()
+    {
+        var expected = BuildPullRequest();
+        expected.Status = Status.Complete.ToApiValue();
+        _serviceProvider.GetRequiredService<TestAzureDevOpsServer>().Mock
+            .Setup(server => server.GetTagsOfMergeAsync(expected))
+            .ThrowsAsync(new System.Security.SecurityException("Access denied"));
+        var service = _serviceProvider.GetRequiredService<PullRequestService>();
+        var alerts = _serviceProvider.GetRequiredService<TestAlertService>();
+
+        var actual = await service.GetPullRequestAsync(expected.PullRequestId);
+
+        actual.Id.ShouldBe(expected.PullRequestId);
+        actual.VersionTags.ShouldBeEmpty();
+        alerts.LastMessage.ShouldBe("Version tags of completed PRs is not available unless Full Control is granted to the Azure DevOps Personal Access Token");
+        alerts.ClearAlert();
+    }
+
     #region Properties
 
     [TestMethod]
@@ -149,7 +208,16 @@ public class PullRequestTests
         //Assert
         actual.Project.ShouldBe(pr.Repository.Project.Name);
     }
-        
+
+    [TestMethod]
+    public async Task ToKimaiDescription()
+    {
+        BuildPullRequest();
+        var pullRequest = await GetSinglePullRequestsAsync();
+
+        pullRequest.ToKimaiDescription().ShouldBe($"PR#{pullRequest.Id} {pullRequest.Project}/{pullRequest.RepositoryName} {pullRequest.Title}");
+    }
+
     [TestMethod]
     public async Task Status_Draft()
     {

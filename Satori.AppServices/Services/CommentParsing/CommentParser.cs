@@ -26,7 +26,9 @@ internal static class CommentParser
 
         foreach (var line in lines)
         {
-            yield return WorkItemComment.FromVisitor(line) ?? Comment.FromVisitor(line);
+            yield return WorkItemComment.FromVisitor(line)
+                   ?? PullRequestComment.FromVisitor(line)
+                   ?? Comment.FromVisitor(line);
         }
     }
 

@@ -2,6 +2,7 @@
 @using Satori.AppServices.Services
 @using Satori.AppServices.Services.Abstractions
 @using Satori.AppServices.ViewModels.WorkItems
+@using MudBlazor
 
 @inject IJSRuntime JsRuntime
 @inject UserService UserService
@@ -15,7 +16,7 @@
         <div class="comment-box">
             <input type="text" @ref="ViewModel.TextBox" placeholder="@ViewModel.Type.PlaceholderText" @bind="WorkItemInput.TextInput" @onkeyup="AddWorkItemKeyUpAsync" />
         </div>
-        <button class="add-button" @onclick="AddWorkItemAsync">Add</button>
+        <MudButton Variant="Variant.Outlined" Size="Size.Small" Style="text-transform: none;" Class="add-button" OnClick="AddWorkItemAsync">Add</MudButton>
         <div class="validation-error">@WorkItemInput.ValidationErrorMessage</div>
     </div>
 }
@@ -27,13 +28,13 @@ else
         @if (ViewModel.WorkItem.Type != WorkItemType.Task)
         {
             <div class="btn-add-child @ViewModel.IsAddChildExpanded">
-                <button type="button" @onclick="ToggleAddChildAsync"><span class="caret @ViewModel.IsAddChildExpanded"></span>Add Child...</button>
+                <MudButton Variant="Variant.Outlined" Size="Size.Small" Style="text-transform: none;" OnClick="ToggleAddChildAsync"><span class="caret @ViewModel.IsAddChildExpanded"></span>Add Child...</MudButton>
             </div>
         }
         @if (ViewModel.WorkItem.Parent != null)
         {
             <div class="parent-selector">
-                <button type="button" class="@(!ViewModel.IsTaskMine ? "follow-button" : "")" title="Reassign parent D#@ViewModel.WorkItem.Parent.Id" @onclick="SetWorkItemToParentAsync"><span class="bi bi-arrow-90deg-up"></span></button>
+                <MudButton Variant="Variant.Outlined" Size="Size.Small" Style="text-transform: none;" Class="@(!ViewModel.IsTaskMine ? "follow-button" : "")" title="@($"Reassign parent D#{ViewModel.WorkItem.Parent.Id}")" OnClick="SetWorkItemToParentAsync"><span class="bi bi-arrow-90deg-up"></span></MudButton>
             </div>
         }
     </div>
@@ -45,7 +46,7 @@ else
                 <span>Change State:</span>
                 <div class="btn-group" role="group">
                     <button type="button" class="btn btn-outline-secondary @(ViewModel.State == ScrumState.ToDo ? "active" : "")" @onclick="() => ViewModel.SetState(ScrumState.ToDo)">To Do</button>
-                    <button type="button" class="btn btn-outline-secondary @(ViewModel.State == ScrumState.InProgress ? "active" : "" )" @onclick="() => ViewModel.SetState(ScrumState.InProgress)">In Progress</button>
+                    <button type="button" class="btn btn-outline-secondary @(ViewModel.State == ScrumState.InProgress ? "active" : "")" @onclick="() => ViewModel.SetState(ScrumState.InProgress)">In Progress</button>
                     <button type="button" class="btn btn-outline-secondary @(ViewModel.State == ScrumState.Done ? "active" : "")" @onclick="() => ViewModel.SetState(ScrumState.Done)">Done</button>
                 </div>
                 <div class="validation-error">@ViewModel.StateValidationMessage</div>
@@ -66,7 +67,7 @@ else
             @foreach (var child in ViewModel.Children)
             {
                 <div class="flex-row">
-                    <button type="button" title="Set Work Item to D#@child.Id" @onclick="() => SetWorkItemAsync(child)">Set</button>
+                    <MudButton Variant="Variant.Outlined" Size="Size.Small" Style="text-transform: none;" title="@($"Set Work Item to D#{child.Id}")" OnClick="() => SetWorkItemAsync(child)">Set</MudButton>
                     <span class="work-item @child.Type.CssClass cell-link" @onclick="async () => await OpenWorkItemAsync(child)" title="Open D#@child.Id">
                         <label><span class="work-item-id">@child.Id</span>&nbsp;</label>
                         @child.Title
@@ -80,7 +81,7 @@ else
             @if (ViewModel.WorkItem.Type.CanAssignToBoard)
             {
                 <div class="flex-row">
-                    <button type="button" title="Add New Task" @onclick="CreateTaskAsync">Create Task</button>
+                    <MudButton Variant="Variant.Outlined" Size="Size.Small" Style="text-transform: none;" title="Add New Task" OnClick="CreateTaskAsync">Create Task</MudButton>
                     <div class="new-task-title">
                         <input type="text" placeholder="New Task Title" @bind="ViewModel.NewTaskTitleInput" @onkeyup="CreateTaskKeyUpAsync" />
                         <div class="validation-error">@ViewModel.NewTaskTitleInputValidationErrorMessage</div>

@@ -11,6 +11,11 @@ public partial class PullRequestView
 
     private async Task OpenPullRequestAsync(PullRequest pullRequest)
     {
+        if (string.IsNullOrEmpty(pullRequest.Url))
+        {
+            return;
+        }
+
         try
         {
             await JsRuntime.InvokeVoidAsync("open", pullRequest.Url, "_blank");

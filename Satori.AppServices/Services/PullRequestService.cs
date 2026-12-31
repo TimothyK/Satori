@@ -25,6 +25,26 @@ public class PullRequestService(
 
     private ILogger<PullRequestService> Logger => loggerFactory.CreateLogger<PullRequestService>();
 
+    public async Task<PullRequest> GetPullRequestAsync(int id)
+    {
+        var pullRequest = await AzureDevOpsServer.GetPullRequestAsync(id);
+        var viewModel = pullRequest.ToViewModel();
+        if (viewModel.Status == ViewModels.PullRequests.Status.Complete)
+        {
+            try
+            {
+                var tags = await AzureDevOpsServer.GetTagsOfMergeAsync(pullRequest);
+                viewModel.VersionTags = tags.Select(tag => tag.Name).ToArray();
+            }
+            catch (System.Security.SecurityException exception)
+            {
+                Logger.LogWarning(exception, "Failed to load version tags of completed PR {PullRequestId}", id);
+                alertService.BroadcastAlert("Version tags of completed PRs is not available unless Full Control is granted to the Azure DevOps Personal Access Token");
+            }
+        }
+        return viewModel;
+    }
+
     public async Task<IEnumerable<PullRequest>> GetPullRequestsAsync()
     {
         var stopWatch = Stopwatch.StartNew();

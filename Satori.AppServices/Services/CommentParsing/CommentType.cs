@@ -19,6 +19,7 @@ public class CommentType : IComparable<CommentType>
     #region Members
 
     public static readonly CommentType WorkItem = new();
+    public static readonly CommentType PullRequest = new();
     public static readonly CommentType Other = new();
     public static readonly CommentType Accomplishment = new();
     public static readonly CommentType Impediment = new();
@@ -40,7 +41,8 @@ public class CommentType : IComparable<CommentType>
         { Accomplishment, nameof(Accomplishment) },
         { Impediment, nameof(Impediment) },
         { Learning, nameof(Learning) },
-        { WorkItem, nameof(WorkItem) }
+        { WorkItem, nameof(WorkItem) },
+        { PullRequest, nameof(PullRequest) }
     };
 
     public override string ToString() => ToStringMap[this];
@@ -55,7 +57,8 @@ public class CommentType : IComparable<CommentType>
         { Accomplishment, "🏆" },
         { Impediment, "🧱" },
         { Learning, "🧠" },
-        { WorkItem, "#" }
+        { WorkItem, "#" },
+        { PullRequest, "!" },  //TODO: Review on stage 3.  Maybe ! or 🪣 might be better
     };
 
     public string Icon => IconMap[this];
@@ -73,7 +76,8 @@ public class CommentType : IComparable<CommentType>
             Learning,
             "Today I Learned.  Like accomplishments but you're smarter.  Share with the team to make them smarter too or help identify training gaps"
         },
-        { WorkItem, "12345" }
+        { WorkItem, "12345" },
+        { PullRequest, "12345" }
     };
 
     public string PlaceholderText => PlaceholderTextMap[this];
@@ -88,7 +92,8 @@ public class CommentType : IComparable<CommentType>
         { Accomplishment, "Accomplishment" },
         { Impediment, "Impediment" },
         { Learning, "Today I Learned" },
-        { WorkItem, "Azure DevOps Work Item" }
+        { WorkItem, "Azure DevOps Work Item" },
+        { PullRequest, "Pull Request" }
     };
 
     public string AddButtonLabel => AddButtonLabelMap[this];
@@ -103,7 +108,8 @@ public class CommentType : IComparable<CommentType>
         { Accomplishment, entry => entry.Accomplishments },
         { Impediment, entry => entry.Impediments },
         { Learning, entry => entry.Learnings },
-        { WorkItem, entry => entry.Task?.ToKimaiDescription() }
+        { WorkItem, entry => entry.Task?.ToKimaiDescription() },
+        { PullRequest, _ => null }
     };
 
     public string? GetComment(TimeEntry? entry) => entry == null ? null : GetCommentMap[this](entry);
@@ -116,10 +122,11 @@ public class CommentType : IComparable<CommentType>
     private static readonly Dictionary<CommentType, int> UnderlyingMap = new()
     {
         {WorkItem, 0},
-        {Other, 1},
-        {Accomplishment, 2},
-        {Impediment, 3},
-        {Learning, 4}
+        {PullRequest, 1},
+        {Other, 2},
+        {Accomplishment, 3},
+        {Impediment, 4},
+        {Learning, 5},
     };
 
     public static implicit operator int(CommentType value) => UnderlyingMap[value];

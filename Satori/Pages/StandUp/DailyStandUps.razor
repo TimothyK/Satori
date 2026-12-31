@@ -4,11 +4,16 @@
 @using Satori.AppServices.Extensions
 @using CodeMonkeyProjectiles.Linq
 @using Satori.AppServices.Models
+@using Satori.AppServices.Services.Abstractions
+@using Satori.Pages.SprintBoard
 @using Satori.Pages.StandUp.Components
 @using Toolbelt.Blazor.HotKeys2
 @attribute [StreamRendering]
 @inject UserService UserService
 @inject StandUpService StandUpService
+@inject PullRequestService PullRequestService
+@inject IAlertService AlertService
+@inject ILogger<DailyStandUps> Logger
 @inject NavigationManager NavigationManager
 @inject Blazored.LocalStorage.ILocalStorageService LocalStorage
 @inject IConnectionSettingsStore ConnectionSettingsStore
@@ -133,7 +138,7 @@
                 <div class="taskSummary-header @(day.IsCollapsed || project.IsCollapsed || activity.IsCollapsed ? "hidden" : "")">
                     <div class="duration">
                         <div class="duration-expand"><span class="tree-node @(taskSummary.IsCollapsed ? "" : "node-expanded")" @onclick="() => ToggleCollapsed(taskSummary)"></span></div>
-                        <EditStandUpDialog TimeEntries="@taskSummary.TimeEntries" OnOpening="OnOpeningDialog" OnSaved="OnSavedDialog" OnClosed="OnClosedDialog"></EditStandUpDialog>
+                        <EditStandUpDialog TimeEntries="@taskSummary.TimeEntries" OnOpening="OnOpeningDialog" OnSaved="OnSavedDialogAsync" OnClosed="OnClosedDialog"></EditStandUpDialog>
                         <div class="restart-timer" title="Restart Timer" @onclick="async () => await RestartTimerAsync(taskSummary.TimeEntries)"><span class="restart-timer-icon"></span></div>
                         <div class="duration-minutes">
                             <span class="">@taskSummary.TotalTime.ToString(@"hh\:mm")</span>
@@ -145,6 +150,15 @@
                     </div>
                     <div class="taskSummary-header-description">
                         <WorkItemView WorkItem="taskSummary.Task" TimeRemaining="taskSummary.TimeRemaining" Activity="taskSummary.ParentActivitySummary"></WorkItemView>
+                        @if (taskSummary.IsCollapsed)
+                        {
+                            <div class="standup-pull-requests">
+                                @foreach (var reference in taskSummary.PullRequests)
+                                {
+                                    <PullRequestView PullRequest="reference" />
+                                }
+                            </div>
+                        }
                         @if (taskSummary.IsCollapsed)
                         {
                             @if (taskSummary.OtherComments != null)
@@ -194,7 +208,7 @@
                             </td>
                             <td>
                                 <div class="duration">
-                                    <EditStandUpDialog TimeEntries="@entry.Yield().ToArray()" OnOpening="OnOpeningDialog" OnSaved="OnSavedDialog" OnClosed="OnClosedDialog"></EditStandUpDialog>
+                                    <EditStandUpDialog TimeEntries="@entry.Yield().ToArray()" OnOpening="OnOpeningDialog" OnSaved="OnSavedDialogAsync" OnClosed="OnClosedDialog"></EditStandUpDialog>
                                     <div class="restart-timer" title="Restart Timer" @onclick="async () => await RestartTimerAsync(entry)"><span class="restart-timer-icon"></span></div>
                                     <div class="duration-minutes">
                                         <span class="">@entry.TotalTime.ToString(@"hh\:mm")</span>
@@ -206,6 +220,15 @@
                                 </div>
                             </td>
                             <td class="time-entry-comments">
+                                @if (entry.PullRequests.Count != 0)
+                                {
+                                    <div class="standup-pull-requests">
+                                        @foreach (var reference in entry.PullRequests)
+                                        {
+                                            <PullRequestView PullRequest="reference" />
+                                        }
+                                    </div>
+                                }
                                 @if (entry.OtherComments != null)
                                 {
                                     <p>@entry.OtherComments</p>

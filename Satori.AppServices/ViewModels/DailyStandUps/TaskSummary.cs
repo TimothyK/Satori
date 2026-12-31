@@ -30,6 +30,10 @@ public class TaskSummary : ISummary
     public string? Impediments { get; set; }
     public string? Learnings { get; set; }
     public string? OtherComments { get; set; }
+    public ViewModels.PullRequests.PullRequest[] PullRequests => TimeEntries
+        .SelectMany(entry => entry.PullRequests)
+        .DistinctBy(pullRequest => pullRequest.Id)
+        .ToArray();
 
     public override string ToString() =>
         $"{ParentActivitySummary.ParentProjectSummary.ProjectName} {ParentActivitySummary.ActivityName} {Task?.Title} for {ParentActivitySummary.ParentProjectSummary.ParentDay.Date:yyyy-MM-dd}";

@@ -203,6 +203,48 @@ table td:last-child {
 .add-button-icon {
     opacity: 0.5;
 }
-.btn-add-comment:hover .add-button-icon {
+.dialog-body ::deep .btn-add-comment:hover .add-button-icon {
     opacity: 1;
+}
+
+.pr-split-button,
+.work-item-split-button {
+    display: inline-block;
+}
+.pr-split-button ::deep .mud-button-root,
+.work-item-split-button ::deep .mud-button-root {
+    text-transform: none;
+}
+.work-item-split-button ::deep .mud-split-button-primary::before {
+    content: "#";
+    opacity: 0.5;
+    margin-right: 4px;
+}
+.work-item-split-button ::deep .mud-split-button-primary:hover::before {
+    opacity: 1;
+}
+.pr-split-button ::deep .mud-split-button-primary::before {
+    content: "!";
+    opacity: 0.5;
+    margin-right: 4px;
+}
+.pr-split-button ::deep .mud-split-button-primary:hover::before {
+    opacity: 1;
+}
+.pr-menu ::deep .pr-menu-option {
+    border-left: 5px solid #2EB886;
+}
+.work-item-menu ::deep .work-item-menu-option {
+    border-left-width: 5px;
+    border-left-style: solid;
+}
+.linked-pr-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.linked-pr-menu-item img {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
 }

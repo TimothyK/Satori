@@ -1,10 +1,13 @@
 ﻿using System.Text;
 using CodeMonkeyProjectiles.Linq;
 using Microsoft.AspNetCore.Components;
+using Satori.AppServices.ViewModels.PullRequests;
+using Satori.AppServices.ViewModels.WorkItems;
 using Satori.AppServices.Services.CommentParsing;
 using Satori.AppServices.ViewModels;
 using Satori.AppServices.ViewModels.DailyStandUps;
 using Satori.Pages.StandUp.Components.ViewModels;
+using Satori.Pages.StandUp.Components.ViewModels.Models;
 using Satori.Utilities;
 
 namespace Satori.Pages.StandUp.Components;
@@ -93,6 +96,7 @@ public partial class EditStandUpDialog
     private List<CommentViewModel> BuildComments()
     {
         var comments = BuildWorkItemComments()
+            .Concat(BuildPullRequestComments())
             .Concat(BuildTextComments())
             .ToList();
 
@@ -116,6 +120,15 @@ public partial class EditStandUpDialog
                     , Period
                 ).With(x => x.WorkItemActivatedAsync += OnWorkItemActivatedAsync))
             .ToList();
+    }
+
+    private IEnumerable<CommentViewModel> BuildPullRequestComments()
+    {
+        return TimeEntries
+            .SelectMany(entry => entry.PullRequests)
+            .DistinctBy(pr => pr.Id)
+            .Select(pr => PullRequestCommentViewModel.FromExisting(pr, TimeEntries)
+                .With(vm => vm.PullRequestActivatedAsync += OnPullRequestActivatedAsync));
     }
 
     private List<CommentViewModel> BuildTextComments()
@@ -169,6 +182,13 @@ public partial class EditStandUpDialog
     {
         await OnOpening.InvokeAsync();
         DialogVisible = VisibleCssClass.Visible;
+        LinkedWorkItems = [];
+        LinkedPullRequests = [];
+        if (ConnectionSettingsStore.GetAzureDevOpsSettings().Enabled)
+        {
+            await LoadLinkedWorkItemsAsync();
+            await LoadLinkedPullRequestsAsync();
+        }
     }
 
     private async Task CloseClickAsync()
@@ -237,16 +257,215 @@ public partial class EditStandUpDialog
 
     #region Add Comment
 
+    private PullRequest[] LinkedPullRequests { get; set; } = [];
+    private WorkItem[] LinkedWorkItems { get; set; } = [];
+
+    private async Task LoadLinkedWorkItemsAsync()
+    {
+        LinkedWorkItems = [];
+        var pullRequests = Comments.OfType<PullRequestCommentViewModel>()
+            .SelectWhereHasValue(vm => vm.PullRequest)
+            .DistinctBy(pr => pr.Id)
+            .ToArray();
+        if (pullRequests.Length == 0)
+        {
+            return;
+        }
+
+        var currentUser = await UserService.GetCurrentUserAsync();
+        var workItems = new List<WorkItem>();
+        foreach (var pr in pullRequests)
+        {
+            try
+            {
+                await PullRequestService.AddWorkItemsToPullRequestsAsync([pr]);
+                workItems.AddRange(pr.WorkItems);
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError(ex, "Failed to load work items linked to pull request {PullRequestId}", pr.Id);
+                AlertService.BroadcastAlert(ex);
+            }
+        }
+
+        var loadedWorkItems = new List<WorkItem>();
+        foreach (var linkedWorkItem in workItems.DistinctBy(wi => wi.Id))
+        {
+            try
+            {
+                var workItem = linkedWorkItem;
+                if (workItem.Type == WorkItemType.Task && workItem.Parent?.Type == WorkItemType.Unknown)
+                {
+                    workItem = await StandUpService.GetWorkItemAsync(workItem.Id)
+                        ?? throw new InvalidOperationException($"Linked work item D#{workItem.Id} could not be loaded.");
+                }
+                loadedWorkItems.Add(workItem);
+                if (workItem.Type.CanAssignToBoard)
+                {
+                    await StandUpService.GetChildWorkItemsAsync(workItem);
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError(ex, "Failed to load related tasks for work item {WorkItemId}", linkedWorkItem.Id);
+                AlertService.BroadcastAlert(ex);
+            }
+        }
+
+        if (pullRequests.SequenceEqual(Comments.OfType<PullRequestCommentViewModel>()
+                .SelectWhereHasValue(vm => vm.PullRequest).DistinctBy(pr => pr.Id)))
+        {
+            LinkedWorkItems = GetLinkedWorkItemChoices(loadedWorkItems, currentUser);
+        }
+    }
+
+    /// <summary>
+    /// Gets work items for the Add Work Item split button.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// This starts with the work items that are linked to PRs.
+    /// However, it searches through the Parent and Children to get the board items (PBIs or Bugs)
+    /// and any tasks that are children that are assigned to the current user and in the same sprint.
+    /// </para>
+    /// </remarks>
+    /// <param name="linkedWorkItems"></param>
+    /// <param name="currentUser"></param>
+    /// <returns></returns>
+    private static WorkItem[] GetLinkedWorkItemChoices(IEnumerable<WorkItem> linkedWorkItems, Person currentUser)
+    {
+        var workItems = linkedWorkItems.ToArray();
+        var boardItems = workItems.Where(wi => wi.Type.CanAssignToBoard && wi.State != ScrumState.Removed).ToArray();
+        var tasks = workItems.Where(wi => wi.Type == WorkItemType.Task)
+            .Concat(boardItems.SelectMany(wi => wi.Children))
+            .Where(wi => wi.Type == WorkItemType.Task && wi.State != ScrumState.Removed)
+            .Where(wi => currentUser != Person.Empty && wi.AssignedTo == currentUser && wi.Parent != null
+                && !string.IsNullOrEmpty(wi.IterationPath) && wi.IterationPath == wi.Parent.IterationPath);
+        return boardItems.Concat(tasks).DistinctBy(wi => wi.Id)
+            .OrderBy(wi => (wi.Parent?.Type.CanAssignToBoard ?? false ? (double?)wi.Parent.AbsolutePriority : null) ?? wi.AbsolutePriority)
+            .ThenBy(wi => wi.Type).ThenBy(wi => wi.Id)
+            .ToArray();
+    }
+
+    private async Task AddLinkedWorkItemAsync(WorkItem workItem)
+    {
+        var comment = Comments.OfType<WorkItemCommentViewModel>().FirstOrDefault(vm => vm.WorkItem?.Id == workItem.Id);
+        if (comment == null)
+        {
+            comment = WorkItemCommentViewModel.FromNew(TimeEntries, Period);
+            comment.WorkItemActivatedAsync += OnWorkItemActivatedAsync;
+            comment.HasChanged += OnCommentHasChanged;
+            Comments.Add(comment);
+        }
+        comment.SetWorkItem(workItem);
+        if (workItem.Type.CanAssignToBoard)
+        {
+            await StandUpService.GetChildWorkItemsAsync(workItem);
+            comment.IsAddChildExpanded = ExpandableCssClass.Expanded;
+        }
+        var entry = TimeEntries.Last();
+        if (!comment.IsActive[entry])
+        {
+            await comment.ToggleActiveAsync(entry);
+        }
+        await LoadLinkedPullRequestsAsync();
+        Validate();
+    }
+
+    private async Task LoadLinkedPullRequestsAsync()
+    {
+        LinkedPullRequests = [];
+        var workItems = Comments.OfType<WorkItemCommentViewModel>()
+            .SelectWhereHasValue(vm => vm.WorkItem)
+            .ToArray();
+        var parents = new List<WorkItem>();
+        foreach (var parent in workItems.SelectWhereHasValue(wi => wi.Parent).DistinctBy(wi => wi.Id))
+        {
+            if (parent.Type != WorkItemType.Unknown)
+            {
+                parents.Add(parent);
+                continue;
+            }
+
+            var loadedParent = await StandUpService.GetWorkItemAsync(parent.Id);
+            if (loadedParent != null)
+            {
+                parents.Add(loadedParent);
+            }
+            else
+            {
+                AlertService.BroadcastAlert($"Parent work item D#{parent.Id} could not be loaded for linked pull requests.");
+            }
+        }
+
+        var ids = workItems.Concat(parents)
+            .SelectMany(wi => wi.PullRequests)
+            .Select(pr => pr.Id)
+            .Distinct()
+            .OrderBy(id => id);
+        var pullRequests = new List<PullRequest>();
+        foreach (var id in ids)
+        {
+            try
+            {
+                var pr = await PullRequestService.GetPullRequestAsync(id);
+                if (pr.Status != Status.Abandoned)
+                {
+                    pullRequests.Add(pr);
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError(ex, "Failed to load linked pull request {PullRequestId}", id);
+                AlertService.BroadcastAlert(ex);
+            }
+        }
+        if (workItems.SequenceEqual(Comments.OfType<WorkItemCommentViewModel>().SelectWhereHasValue(vm => vm.WorkItem)))
+        {
+            LinkedPullRequests = pullRequests.ToArray();
+        }
+    }
+
+    private async Task AddLinkedPullRequestAsync(PullRequest pullRequest)
+    {
+        var comment = Comments.OfType<PullRequestCommentViewModel>()
+            .FirstOrDefault(vm => vm.PullRequest?.Id == pullRequest.Id);
+        if (comment == null)
+        {
+            comment = PullRequestCommentViewModel.FromNew(TimeEntries);
+            comment.PullRequestActivatedAsync += OnPullRequestActivatedAsync;
+            comment.HasChanged += OnCommentHasChanged;
+            comment.SetPullRequest(pullRequest);
+            Comments.Add(comment);
+        }
+        else
+        {
+            comment.SetPullRequest(pullRequest);
+        }
+
+        var entry = TimeEntries.Last();
+        if (!comment.IsActive[entry])
+        {
+            await comment.ToggleActiveAsync(entry);
+        }
+        else
+        {
+            await LoadLinkedWorkItemsAsync();
+        }
+        Validate();
+    }
+
     private void AddComment(CommentType type)
     {
-        var comment = type == CommentType.WorkItem
-            ? WorkItemCommentViewModel.FromNew(TimeEntries, Period).With(x => x.WorkItemActivatedAsync += OnWorkItemActivatedAsync)
+        var comment = type == CommentType.WorkItem ? WorkItemCommentViewModel.FromNew(TimeEntries, Period).With(x => x.WorkItemActivatedAsync += OnWorkItemActivatedAsync)
+            : type == CommentType.PullRequest ? PullRequestCommentViewModel.FromNew(TimeEntries).With(x => x.PullRequestActivatedAsync += OnPullRequestActivatedAsync)
             : CommentViewModel.FromNew(type, TimeEntries);
 
         comment.HasChanged += OnCommentHasChanged;
 
         Comments.Add(comment);
         FocusRequest = comment;
+        Validate();
     }
 
     private void OnCommentHasChanged(object? sender, EventArgs e)
@@ -277,6 +496,35 @@ public partial class EditStandUpDialog
         StateHasChanged();
     }
 
+    private async Task OnPullRequestActivatedAsync(object? sender, EventArgs e)
+    {
+        var pullRequest = sender as PullRequestCommentViewModel
+                          ?? throw new ArgumentException($"value should be a {nameof(PullRequestCommentViewModel)}", nameof(sender));
+
+        var otherPullRequests = Comments
+            .OfType<PullRequestCommentViewModel>()
+            .Where(vm => vm != pullRequest && vm.PullRequest?.Id == pullRequest.PullRequest?.Id)
+            .ToArray();
+
+        foreach (var other in otherPullRequests)
+        {
+            Comments.Remove(other);
+            other.HasChanged -= OnCommentHasChanged;
+            other.PullRequestActivatedAsync -= OnPullRequestActivatedAsync;
+
+            foreach (var entry in TimeEntries)
+            {
+                if (other.IsActive[entry] && !pullRequest.IsActive[entry])
+                {
+                    await pullRequest.ToggleActiveAsync(entry);
+                }
+            }
+        }
+        Validate();
+        await LoadLinkedWorkItemsAsync();
+        StateHasChanged();
+    }
+
     private CommentViewModel? FocusRequest { get; set; }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -294,13 +542,14 @@ public partial class EditStandUpDialog
 
     private IEnumerable<CommentType> AllCommentTypes()
     {
-        var disabledTypes = new List<CommentType>();
-
-        var azureDevOpsEnabled = ConnectionSettingsStore.GetAzureDevOpsSettings().Enabled;
-        if (!azureDevOpsEnabled)
+        if (ConnectionSettingsStore.GetAzureDevOpsSettings().Enabled)
         {
-            disabledTypes.Add(CommentType.WorkItem);
+            return CommentType.All();
         }
+
+        var disabledTypes = new List<CommentType>();
+        disabledTypes.Add(CommentType.WorkItem);
+        disabledTypes.Add(CommentType.PullRequest);
 
         return CommentType.All().Except(disabledTypes);
     }
