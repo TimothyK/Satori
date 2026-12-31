@@ -823,7 +823,7 @@ public partial class StandUpService(
     {
         foreach (var kvp in newDescriptionMap)
         {
-            await kimai.UpdateTimeEntryDescriptionAsync(kvp.Key, kvp.Value);
+            await kimai.UpdateTimeEntryAsync(kvp.Key, new DescriptionUpdater(kvp.Value));
         }
     }
 

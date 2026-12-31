@@ -41,8 +41,8 @@ internal class TestKimaiServer
             .Callback((int id) => StopTimer(id))
             .ReturnsAsync((int id) => TimeSheet.Single(t => t.Id == id).End ?? throw new ApplicationException($"{nameof(StopTimer)} did not set End value"));
 
-        Mock.Setup(srv => srv.UpdateTimeEntryDescriptionAsync(It.IsAny<int>(), It.IsAny<string>()))
-            .Callback((int id, string description) => UpdateDescription(id, description))
+        Mock.Setup(srv => srv.UpdateTimeEntryAsync(It.IsAny<int>(), It.IsAny<KimaiFieldUpdater[]>()))
+            .Callback((int id, KimaiFieldUpdater[] fields) => UpdateTimeEntry(id, fields))
             .Returns(Task.CompletedTask);
 
         Mock.Setup(srv => srv.CreateTimeEntryAsync(It.IsAny<TimeEntryForCreate>()))
@@ -147,12 +147,25 @@ internal class TestKimaiServer
         entry.End = end;
     }
 
-    private void UpdateDescription(int id, string description)
+    private void UpdateTimeEntry(int id, IEnumerable<KimaiFieldUpdater> fields)
     {
         var entry = TimeSheet.SingleOrDefault(x => x.Id == id)
                     ?? throw new InvalidOperationException($"Id {id} not found");
 
-        entry.Description = description;
+        foreach (var field in fields)
+        {
+            switch (field.FieldName)
+            {
+                case "description":
+                    entry.Description = (string)field.Value;
+                    break;
+                case "activity":
+                    entry.Activity = FindOrCreateActivity((int)field.Value, entry.Project.Id);
+                    break;
+                default:
+                    throw new InvalidOperationException($"Unsupported Kimai field: {field.FieldName}");
+            }
+        }
     }
 
     private TimeEntryCollapsed GetTimeEntry(int id)

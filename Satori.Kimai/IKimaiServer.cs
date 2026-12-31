@@ -21,7 +21,7 @@ public interface IKimaiServer
 
     Task<DateTimeOffset> StopTimerAsync(int id);
 
-    Task UpdateTimeEntryDescriptionAsync(int id, string description);
+    Task UpdateTimeEntryAsync(int id, params KimaiFieldUpdater[] fields);
 
     Task<TimeEntry> CreateTimeEntryAsync(TimeEntryForCreate entry);
     

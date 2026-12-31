@@ -1,8 +1,8 @@
 ﻿using Flurl;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 using RichardSzalay.MockHttp;
 using Satori.Kimai.Tests.Globals;
+using Satori.Kimai.Models;
 using Shouldly;
 using System.Text.Json;
 
@@ -36,14 +36,14 @@ public class UpdateTimeEntryDescriptionTests
 
     #region Act
 
-    private async Task UpdateTimeEntryDescriptionAsync(int id, string description, Func<HttpRequestMessage, bool> verifyRequest)
+    private async Task UpdateTimeEntryAsync(int id, Func<HttpRequestMessage, bool> verifyRequest, params KimaiFieldUpdater[] fields)
     {
         _mockHttp.When(GetUrl(id))
             .With(verifyRequest)
             .Respond("application/json", string.Empty);
 
         var srv = _serviceProvider.GetRequiredService<IKimaiServer>();
-        await srv.UpdateTimeEntryDescriptionAsync(id, description);
+        await srv.UpdateTimeEntryAsync(id, fields);
     }
 
     private static string ReadRequestBody(HttpRequestMessage request)
@@ -78,17 +78,42 @@ public class UpdateTimeEntryDescriptionTests
     #endregion Helpers
 
     [TestMethod]
-    public async Task ASmokeTest()
+    public async Task UpdatesDescriptionAndOmitsActivityIdWhenNotProvided()
     {
-        await UpdateTimeEntryDescriptionAsync(1, "D#12345 Coding", VerifyRequest);
-        return;
+        //Arrange
+        const string description = "D#12345 Coding";
 
+        //Act
+        await UpdateTimeEntryAsync(1, VerifyRequest, new DescriptionUpdater(description));
+
+        //Assert
         static bool VerifyRequest(HttpRequestMessage request)
         {
             request.Method.ShouldBe(HttpMethod.Patch);
+            var body = JsonDocument.Parse(ReadRequestBody(request)).RootElement;
+            body.GetProperty("description").GetString().ShouldBe("D#12345 Coding");
+            body.TryGetProperty("activity", out _).ShouldBeFalse();
+            return true;
+        }
+    }
 
-            var body = ReadRequestBody(request);
-            body.ShouldContain("D#12345 Coding");
+    [TestMethod]
+    public async Task UpdatesActivityIdAlongsideDescription()
+    {
+        //Arrange
+        const string description = "D#12345 Coding";
+        const int activityId = 456;
+
+        //Act
+        await UpdateTimeEntryAsync(1, VerifyRequest, new DescriptionUpdater(description), new ActivityUpdater(activityId));
+
+        //Assert
+        static bool VerifyRequest(HttpRequestMessage request)
+        {
+            request.Method.ShouldBe(HttpMethod.Patch);
+            var body = JsonDocument.Parse(ReadRequestBody(request)).RootElement;
+            body.GetProperty("description").GetString().ShouldBe("D#12345 Coding");
+            body.GetProperty("activity").GetInt32().ShouldBe(456);
             return true;
         }
     }

@@ -65,7 +65,7 @@ public class KimaiServer : IKimaiServer
 
         var request = new HttpRequestMessage(HttpMethod.Patch, url);
         AddAuthHeader(request);
-        Logger.LogInformation("{Method} {Url}", request.Method.ToString().ToUpper(), request.RequestUri);
+        Logger.LogInformation("{Method} {Url}", request.Method.ToString().ToUpperInvariant(), request.RequestUri);
 
         var response = await SendAsync(request);
         await VerifySuccessfulResponseAsync(response);
@@ -80,7 +80,7 @@ public class KimaiServer : IKimaiServer
 
         var request = new HttpRequestMessage(HttpMethod.Patch, url);
         AddAuthHeader(request);
-        Logger.LogInformation("{Method} {Url}", request.Method.ToString().ToUpper(), request.RequestUri);
+        Logger.LogInformation("{Method} {Url}", request.Method.ToString().ToUpperInvariant(), request.RequestUri);
 
         var response = await SendAsync(request);
         await VerifySuccessfulResponseAsync(response);
@@ -103,20 +103,17 @@ public class KimaiServer : IKimaiServer
 
     }
 
-    public async Task UpdateTimeEntryDescriptionAsync(int id, string description)
-    {        
+    public async Task UpdateTimeEntryAsync(int id, params KimaiFieldUpdater[] fields)
+    {
         var url = _connectionSettings.Url
             .AppendPathSegment("api/timesheets")
             .AppendPathSegment(id);
 
         var request = new HttpRequestMessage(HttpMethod.Patch, url);
         AddAuthHeader(request);
-        Logger.LogInformation("{Method} {Url}", request.Method.ToString().ToUpper(), request.RequestUri);
+        Logger.LogInformation("{Method} {Url}", request.Method.ToString().ToUpperInvariant(), request.RequestUri);
 
-        var payload = new Dictionary<string, object>
-        {
-            ["description"] = description
-        };
+        var payload = fields.ToDictionary(field => field.FieldName, field => field.Value);
         request.Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
 
         var response = await SendAsync(request);
@@ -218,7 +215,7 @@ public class KimaiServer : IKimaiServer
     private async Task<T> SendAsync<T>(HttpRequestMessage request)
     {
         AddAuthHeader(request);
-        Logger.LogInformation("{Method} {Url}", request.Method.ToString().ToUpper(), request.RequestUri);
+        Logger.LogInformation("{Method} {Url}", request.Method.ToString().ToUpperInvariant(), request.RequestUri);
 
         var response = await SendAsync(request);
         await VerifySuccessfulResponseAsync(response);
