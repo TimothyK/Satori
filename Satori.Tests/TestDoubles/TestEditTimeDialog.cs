@@ -13,21 +13,21 @@ using Satori.AppServices.ViewModels.PullRequests;
 using Satori.AppServices.ViewModels.WorkItems;
 using Satori.AzureDevOps;
 using Satori.Kimai;
-using Satori.Pages.StandUp.Components;
-using Satori.Pages.StandUp.Components.ViewModels;
+using Satori.Pages.Components.TimeEditor;
 using System.Diagnostics.CodeAnalysis;
+using Satori.Pages.Components.TimeEditor.ViewModels;
 
 namespace Satori.Tests.TestDoubles;
 
-internal sealed class TestEditStandUpDialog : EditStandUpDialog
+internal sealed class TestEditTimeDialog : EditTimeDialog
 {
     [SetsRequiredMembers]
-    public TestEditStandUpDialog() => TimeEntries = [];
+    public TestEditTimeDialog() => TimeEntries = [];
 
     /// <summary>
     /// Creates the dialog through a Blazor <see cref="Renderer"/>, so the [Inject] properties are populated from DI.
     /// </summary>
-    public static TestEditStandUpDialog Create(Mock<IAzureDevOpsServer> azureDevOpsServer, Mock<IAlertService> alertServer,
+    public static TestEditTimeDialog Create(Mock<IAzureDevOpsServer> azureDevOpsServer, Mock<IAlertService> alertServer,
         TimeEntry[] entries)
     {
         var services = new ServiceCollection()
@@ -46,7 +46,7 @@ internal sealed class TestEditStandUpDialog : EditStandUpDialog
             .BuildServiceProvider();
 
         using var renderer = new InstantiatingRenderer(services);
-        var dialog = (TestEditStandUpDialog)renderer.Instantiate(typeof(TestEditStandUpDialog));
+        var dialog = (TestEditTimeDialog)renderer.Instantiate(typeof(TestEditTimeDialog));
         dialog.TimeEntries = entries;
         return dialog;
     }
@@ -74,7 +74,7 @@ internal sealed class TestEditStandUpDialog : EditStandUpDialog
     public new Task LoadLinkedWorkItemsAsync() => base.LoadLinkedWorkItemsAsync();
 
     public new static WorkItem[] GetLinkedWorkItemChoices(IEnumerable<WorkItem> linkedWorkItems, Person currentUser) =>
-        EditStandUpDialog.GetLinkedWorkItemChoices(linkedWorkItems, currentUser);
+        EditTimeDialog.GetLinkedWorkItemChoices(linkedWorkItems, currentUser);
 
     // RenderBatch is required to subclass Renderer, which is the supported way to get DI-injected component instances
 #pragma warning disable BL0006

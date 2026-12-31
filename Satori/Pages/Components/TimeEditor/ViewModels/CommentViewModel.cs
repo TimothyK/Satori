@@ -1,9 +1,9 @@
 ﻿using Microsoft.AspNetCore.Components;
 using Satori.AppServices.Services.CommentParsing;
 using Satori.AppServices.ViewModels.DailyStandUps;
-using Satori.Pages.StandUp.Components.ViewModels.Models;
+using Satori.Pages.Components.TimeEditor.ViewModels.Models;
 
-namespace Satori.Pages.StandUp.Components.ViewModels;
+namespace Satori.Pages.Components.TimeEditor.ViewModels;
 
 public class CommentViewModel
 {

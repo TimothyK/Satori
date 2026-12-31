@@ -2,7 +2,7 @@
 using Microsoft.JSInterop;
 using Satori.AppServices.ViewModels.PullRequests;
 
-namespace Satori.Pages.SprintBoard;
+namespace Satori.Pages.Components;
 
 public partial class PullRequestView
 {

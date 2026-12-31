@@ -9,9 +9,9 @@ using Satori.AppServices.ViewModels.PullRequests;
 using Satori.AppServices.ViewModels.WorkItems;
 using Satori.AzureDevOps;
 using Satori.Kimai;
-using Satori.Pages.StandUp.Components.ViewModels;
+using Satori.Pages.Components.TimeEditor.ViewModels;
+using Satori.Tests.TestDoubles;
 using Shouldly;
-using EditStandUpDialog = Satori.Tests.TestDoubles.TestEditStandUpDialog;
 using PullRequest = Satori.AppServices.ViewModels.PullRequests.PullRequest;
 using PullRequestDto = Satori.AzureDevOps.Models.PullRequest;
 
@@ -62,14 +62,14 @@ public class LinkedPullRequestMenuTests
         return dto;
     }
 
-    private static EditStandUpDialog BuildDialog(Mock<IAzureDevOpsServer> server, Mock<IAlertService> alerts,
+    private static TestEditTimeDialog BuildDialog(Mock<IAzureDevOpsServer> server, Mock<IAlertService> alerts,
         params WorkItem[] items)
     {
         var entry = new TimeEntry { ParentActivitySummary = null! };
         var comments = items.Select(CommentViewModel (item) => WorkItemCommentViewModel.FromExisting(
             item, [entry], PeriodSummary.CreateEmpty()))
             .ToList();
-        var dialog = EditStandUpDialog.Create(server, alerts, [entry]);
+        var dialog = TestEditTimeDialog.Create(server, alerts, [entry]);
         dialog.Comments = comments;
         return dialog;
     }
@@ -78,7 +78,7 @@ public class LinkedPullRequestMenuTests
 
     #region Act
 
-    private static async Task<PullRequest[]> LoadLinkedPullRequestsAsync(EditStandUpDialog dialog)
+    private static async Task<PullRequest[]> LoadLinkedPullRequestsAsync(TestEditTimeDialog dialog)
     {
         await dialog.LoadLinkedPullRequestsAsync();
         return dialog.LinkedPullRequests;

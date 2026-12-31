@@ -6,9 +6,9 @@ using Satori.AppServices.ViewModels.PullRequests;
 using Satori.AppServices.ViewModels.WorkItems;
 using Satori.AzureDevOps;
 using Satori.AzureDevOps.Models;
-using Satori.Pages.StandUp.Components.ViewModels;
+using Satori.Pages.Components.TimeEditor.ViewModels;
+using Satori.Tests.TestDoubles;
 using Shouldly;
-using EditStandUpDialog = Satori.Tests.TestDoubles.TestEditStandUpDialog;
 using PullRequest = Satori.AppServices.ViewModels.PullRequests.PullRequest;
 using WorkItem = Satori.AppServices.ViewModels.WorkItems.WorkItem;
 namespace Satori.Tests.PullRequests;
@@ -34,11 +34,11 @@ public class LinkedWorkItemMenuTests
         CreatedBy = Person.Empty, Status = Status.Open, Reviews = [], WorkItems = [], Labels = []
     };
 
-    private static EditStandUpDialog BuildDialog(Mock<IAzureDevOpsServer> azureDevOpsServer, Mock<IAlertService> alertServer,
+    private static TestEditTimeDialog BuildDialog(Mock<IAzureDevOpsServer> azureDevOpsServer, Mock<IAlertService> alertServer,
         params PullRequest[] pullRequests)
     {
         var entry = new TimeEntry { ParentActivitySummary = null! };
-        var dialog = EditStandUpDialog.Create(azureDevOpsServer, alertServer, [entry]);
+        var dialog = TestEditTimeDialog.Create(azureDevOpsServer, alertServer, [entry]);
         dialog.Comments = pullRequests.Select(CommentViewModel (pr) => PullRequestCommentViewModel.FromExisting(pr, [entry])).ToList();
         return dialog;
     }
@@ -48,9 +48,9 @@ public class LinkedWorkItemMenuTests
     #region Act
 
     private static WorkItem[] GetChoices(params WorkItem[] linkedWorkItems) =>
-        EditStandUpDialog.GetLinkedWorkItemChoices(linkedWorkItems, CurrentUser);
+        TestEditTimeDialog.GetLinkedWorkItemChoices(linkedWorkItems, CurrentUser);
 
-    private static async Task<WorkItem[]> LoadLinkedWorkItemsAsync(EditStandUpDialog dialog)
+    private static async Task<WorkItem[]> LoadLinkedWorkItemsAsync(TestEditTimeDialog dialog)
     {
         await dialog.LoadLinkedWorkItemsAsync();
         return dialog.LinkedWorkItems;

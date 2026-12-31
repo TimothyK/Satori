@@ -1,11 +1,13 @@
 ﻿@page "/DailyStandUps"
 
-@using Satori.AppServices.Services
-@using Satori.AppServices.Extensions
+@using System.Globalization
 @using CodeMonkeyProjectiles.Linq
+@using Satori.AppServices.Extensions
 @using Satori.AppServices.Models
+@using Satori.AppServices.Services
 @using Satori.AppServices.Services.Abstractions
-@using Satori.Pages.SprintBoard
+@using Satori.Pages.Components
+@using Satori.Pages.Components.TimeEditor
 @using Satori.Pages.StandUp.Components
 @using Toolbelt.Blazor.HotKeys2
 @attribute [StreamRendering]
@@ -77,7 +79,7 @@
             </div>
             <ExportButton Summary="day" OnChanged="StateHasChanged"></ExportButton>
         </div>
-        <div class="day-header-day">@day.Date.ToString("D")</div>
+        <div class="day-header-day">@day.Date.ToString("D", CultureInfo.CurrentCulture)</div>
     </div>
     @foreach (var project in day.Projects)
     {
@@ -138,7 +140,7 @@
                 <div class="taskSummary-header @(day.IsCollapsed || project.IsCollapsed || activity.IsCollapsed ? "hidden" : "")">
                     <div class="duration">
                         <div class="duration-expand"><span class="tree-node @(taskSummary.IsCollapsed ? "" : "node-expanded")" @onclick="() => ToggleCollapsed(taskSummary)"></span></div>
-                        <EditStandUpDialog TimeEntries="@taskSummary.TimeEntries" OnOpening="OnOpeningDialog" OnSaved="OnSavedDialogAsync" OnClosed="OnClosedDialog"></EditStandUpDialog>
+                        <EditTimeDialog TimeEntries="@taskSummary.TimeEntries" OnOpening="OnOpeningDialog" OnSaved="OnSavedDialogAsync" OnClosed="OnClosedDialog"></EditTimeDialog>
                         <div class="restart-timer" title="Restart Timer" @onclick="async () => await RestartTimerAsync(taskSummary.TimeEntries)"><span class="restart-timer-icon"></span></div>
                         <div class="duration-minutes">
                             <span class="">@taskSummary.TotalTime.ToString(@"hh\:mm")</span>
@@ -195,7 +197,7 @@
                     {
                         <tr class="time-entry">
                             <td class="time-entry-time">
-                                @entry.Begin.ToString("HH:mm")
+                                @entry.Begin.ToString("HH:mm", CultureInfo.CurrentCulture)
                                 to 
                                 @if (entry.End == null)
                                 {
@@ -203,12 +205,12 @@
                                 }
                                 else
                                 {
-                                    @entry.End?.ToString("HH:mm")    
+                                    @entry.End?.ToString("HH:mm", CultureInfo.CurrentCulture)
                                 }
                             </td>
                             <td>
                                 <div class="duration">
-                                    <EditStandUpDialog TimeEntries="@entry.Yield().ToArray()" OnOpening="OnOpeningDialog" OnSaved="OnSavedDialogAsync" OnClosed="OnClosedDialog"></EditStandUpDialog>
+                                    <EditTimeDialog TimeEntries="@entry.Yield().ToArray()" OnOpening="OnOpeningDialog" OnSaved="OnSavedDialogAsync" OnClosed="OnClosedDialog"></EditTimeDialog>
                                     <div class="restart-timer" title="Restart Timer" @onclick="async () => await RestartTimerAsync(entry)"><span class="restart-timer-icon"></span></div>
                                     <div class="duration-minutes">
                                         <span class="">@entry.TotalTime.ToString(@"hh\:mm")</span>

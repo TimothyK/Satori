@@ -8,7 +8,7 @@ using Satori.Utilities;
 using System.Text.RegularExpressions;
 using Satori.AppServices.Services;
 
-namespace Satori.Pages.StandUp.Components;
+namespace Satori.Pages.Components;
 
 public partial class WorkItemView
 {

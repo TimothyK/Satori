@@ -1,4 +1,4 @@
-﻿namespace Satori.Pages.StandUp.Components.ViewModels;
+﻿namespace Satori.Pages.Components.TimeEditor.ViewModels;
 
 public class PositiveIntegerViewModel
 {

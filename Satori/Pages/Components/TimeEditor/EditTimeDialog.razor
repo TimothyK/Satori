@@ -3,18 +3,18 @@
 @using Satori.AppServices.Models
 @using Satori.AppServices.Services
 @using Satori.AppServices.Services.Abstractions
-@using Satori.Pages.StandUp.Components.ViewModels
 @using Satori.AppServices.ViewModels.PullRequests
 @using MudBlazor
 @using Satori.AppServices.Services.CommentParsing
 @using Satori.AppServices.ViewModels.WorkItems
+@using Satori.Pages.Components.TimeEditor.ViewModels
 
 @inject IConnectionSettingsStore ConnectionSettingsStore
 @inject StandUpService StandUpService
 @inject WorkItemUpdateService WorkItemUpdateService
 @inject PullRequestService PullRequestService
 @inject UserService UserService
-@inject ILogger<EditStandUpDialog> Logger
+@inject ILogger<EditTimeDialog> Logger
 @inject IAlertService AlertService
 
 @if(TimeEntries.Length == 0)

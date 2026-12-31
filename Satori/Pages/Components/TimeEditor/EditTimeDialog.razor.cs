@@ -1,18 +1,18 @@
 ﻿using System.Text;
 using CodeMonkeyProjectiles.Linq;
 using Microsoft.AspNetCore.Components;
-using Satori.AppServices.ViewModels.PullRequests;
-using Satori.AppServices.ViewModels.WorkItems;
 using Satori.AppServices.Services.CommentParsing;
 using Satori.AppServices.ViewModels;
 using Satori.AppServices.ViewModels.DailyStandUps;
-using Satori.Pages.StandUp.Components.ViewModels;
-using Satori.Pages.StandUp.Components.ViewModels.Models;
+using Satori.AppServices.ViewModels.PullRequests;
+using Satori.AppServices.ViewModels.WorkItems;
+using Satori.Pages.Components.TimeEditor.ViewModels;
+using Satori.Pages.Components.TimeEditor.ViewModels.Models;
 using Satori.Utilities;
 
-namespace Satori.Pages.StandUp.Components;
+namespace Satori.Pages.Components.TimeEditor;
 
-public partial class EditStandUpDialog
+public partial class EditTimeDialog
 {
     [Parameter]
     public required TimeEntry[] TimeEntries { get; set; }
