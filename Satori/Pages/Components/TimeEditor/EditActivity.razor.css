@@ -1,3 +1,40 @@
+.activity-editors {
+    display: grid;
+    column-gap: 8px;
+    row-gap: 0;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
+    width: 100%;
+}
+
+.activity-editors > .activity-autocomplete {
+    grid-column: 1 / -1;
+    min-width: 0;
+}
+
+.activity-editors ::deep > * {
+    min-width: 0;
+}
+
+.activity-preview {
+    align-items: center;
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+}
+
+.activity-text {
+    font-weight: bold;
+    text-align: right;
+}
+
+.activity-editors ::deep .customer-autocomplete input.mud-input-slot {
+    background-image: var(--customer-logo, none);
+    background-position: 8px center;
+    background-repeat: no-repeat;
+    background-size: 28px 28px;
+    padding-left: 44px;
+}
+
 .customer-logo {
     margin: 5px;
 }
@@ -6,9 +43,4 @@
     width: 72px;
     height: 72px;
     margin-left: 5px;
-}
-
-.activity-text {
-    font-weight: bold;
-    text-align: right;
 }

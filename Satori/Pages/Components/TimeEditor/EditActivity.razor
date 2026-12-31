@@ -1,13 +1,83 @@
-<div class="activity-text">
-    <div class="customer-name">@Activity.ParentProjectSummary.CustomerName</div>
-    <div class="project-name">@Activity.ParentProjectSummary.ProjectName</div>
-    <div class="activity-name">@Activity.ActivityName</div>
-</div>
-<div class="customer-logo">
-    @if (Activity.ParentProjectSummary.CustomerUrl != null)
+@using MudBlazor
+@using Satori.Kimai.ViewModels
+
+<div class="activity-editors">
+    @if (!KimaiServer.Enabled)
     {
-        <img src="@Activity.ParentProjectSummary.CustomerUrl"
-             alt="@Activity.ParentProjectSummary.CustomerName"
-             title="@Activity.ParentProjectSummary.CustomerName" />
+        <div class="activity-preview">
+            <div class="activity-text">
+                <div class="customer-name">@Activity.ParentProjectSummary.CustomerName</div>
+                <div class="project-name">@Activity.ParentProjectSummary.ProjectName</div>
+                <div class="activity-name">@Activity.ActivityName</div>
+            </div>
+            @if (Activity.ParentProjectSummary.CustomerUrl != null)
+            {
+                <div class="customer-logo">
+                    <img src="@Activity.ParentProjectSummary.CustomerUrl"
+                         alt="@Activity.ParentProjectSummary.CustomerName"
+                         title="@Activity.ParentProjectSummary.CustomerName" />
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <MudAutocomplete T="Customer"
+                         Label="Customer"
+                         Value="@_selectedCustomer"
+                         ValueChanged="OnCustomerChanged"
+                         SearchFunc="SearchCustomerAsync"
+                         Placeholder="Select Customer"
+                         Dense="true"
+                         Clearable="true"
+                         Class="customer-autocomplete"
+                         Style="@CustomerInputStyle"
+                         ToStringFunc="GetCustomerDisplayText"
+                         Variant="Variant.Outlined"
+                         MaxItems="int.MaxValue">
+            <ItemTemplate Context="customer">
+                <div class="flex-row">
+                    <div class="avatar-cell">
+                        <img src="@customer.Logo" alt="@customer.Name Logo" />
+                    </div>
+                    <div>@customer.Name</div>
+                </div>
+            </ItemTemplate>
+            <ItemSelectedTemplate Context="customer">
+                <div class="flex-row">
+                    <div class="avatar-cell">
+                        <img src="@customer.Logo" alt="@customer.Name Logo" />
+                    </div>
+                    <div>@customer.Name</div>
+                </div>
+            </ItemSelectedTemplate>
+        </MudAutocomplete>
+        <MudAutocomplete T="Project"
+                         Label="Project"
+                         Value="@_selectedProject"
+                         ValueChanged="OnProjectChanged"
+                         SearchFunc="SearchProjectAsync"
+                         Placeholder="Select Project"
+                         Dense="true"
+                         Clearable="true"
+                         Variant="Variant.Outlined"
+                         MaxItems="int.MaxValue" />
+        <div class="activity-autocomplete">
+            <MudAutocomplete T="Activity"
+                             Label="Activity"
+                             Value="@_selectedActivity"
+                             ValueChanged="OnActivityChanged"
+                             SearchFunc="SearchActivityAsync"
+                             Placeholder="Select Activity"
+                             Dense="true"
+                             Clearable="true"
+                             Required="true"
+                             RequiredError="Select an activity"
+                             Disabled="@(_selectedProject == null)"
+                             Class="activity-autocomplete-input"
+                             Style="width: 100%"
+                             Variant="Variant.Outlined"
+                             MaxItems="int.MaxValue" />
+        </div>
     }
 </div>

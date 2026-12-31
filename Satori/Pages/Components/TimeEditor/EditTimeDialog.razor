@@ -79,11 +79,11 @@
                             </td>
                         }
                         <td>
-                            <div class="flex-row">
+                            @if (!string.IsNullOrEmpty(ActivityValidationMessage))
+                            {
                                 <div class="validation-error">@ActivityValidationMessage</div>
-                                <div class="flex-center-whitespace"></div>
-                                <EditActivity Activity="Activity" />
-                            </div>
+                            }
+                            <EditActivity Activity="Activity" />
                         </td>
                     </tr>
                     @foreach (var comment in Comments)
