@@ -8,7 +8,10 @@ namespace Satori.Pages.Components.TimeEditor;
 public partial class EditActivity
 {
     [Parameter]
-    public required ActivitySummary Activity { get; set; }
+    public ActivitySummary? Activity { get; set; }
+
+    [Parameter]
+    public EventCallback<(int? ProjectId, int? ActivityId)> SelectionChanged { get; set; }
 
     [Inject]
     private IKimaiServer KimaiServer { get; set; } = null!;
@@ -19,8 +22,8 @@ public partial class EditActivity
     private Activity? _selectedActivity;
     private (int ProjectId, int ActivityId)? _initializedActivityIdentity;
 
-    public int? SelectedActivityId => KimaiServer.Enabled ? _selectedActivity?.Id : Activity.ActivityId;
-    public int? SelectedProjectId => KimaiServer.Enabled ? _selectedProject?.Id : Activity.ParentProjectSummary.ProjectId;
+    public int? SelectedActivityId => KimaiServer.Enabled ? _selectedActivity?.Id : Activity?.ActivityId;
+    public int? SelectedProjectId => KimaiServer.Enabled ? _selectedProject?.Id : Activity?.ParentProjectSummary.ProjectId;
 
     private string? CustomerInputStyle => _selectedCustomer == null
         ? null
@@ -41,7 +44,8 @@ public partial class EditActivity
 
     protected override void OnParametersSet()
     {
-        var activityIdentity = (Activity.ParentProjectSummary.ProjectId, Activity.ActivityId);
+        (int ProjectId, int ActivityId)? activityIdentity = Activity == null
+            ? null : (Activity.ParentProjectSummary.ProjectId, Activity.ActivityId);
         if (_initializedActivityIdentity != activityIdentity)
         {
             _initializedActivityIdentity = activityIdentity;
@@ -53,7 +57,7 @@ public partial class EditActivity
 
     private void InitializeSelection()
     {
-        if (_customers == null)
+        if (_customers == null || Activity == null)
         {
             return;
         }
@@ -66,25 +70,28 @@ public partial class EditActivity
             .FirstOrDefault(activity => activity.Id == Activity.ActivityId);
     }
 
-    private void OnCustomerChanged(Customer? customer)
+    private async Task OnCustomerChangedAsync(Customer? customer)
     {
         _selectedCustomer = customer;
         _selectedProject = null;
         _selectedActivity = null;
+        await SelectionChanged.InvokeAsync((SelectedProjectId, SelectedActivityId));
     }
 
-    private void OnProjectChanged(Project? project)
+    private async Task OnProjectChangedAsync(Project? project)
     {
         _selectedCustomer = project?.Customer ?? _selectedCustomer;
         _selectedProject = project;
         _selectedActivity = null;
+        await SelectionChanged.InvokeAsync((SelectedProjectId, SelectedActivityId));
     }
 
-    private void OnActivityChanged(Activity? activity)
+    private async Task OnActivityChangedAsync(Activity? activity)
     {
         _selectedProject = activity?.Project ?? _selectedProject;
         _selectedCustomer = _selectedProject?.Customer ?? _selectedCustomer;
         _selectedActivity = activity;
+        await SelectionChanged.InvokeAsync((SelectedProjectId, SelectedActivityId));
     }
 
     private Task<IEnumerable<Customer?>> SearchCustomerAsync(string? value, CancellationToken token)

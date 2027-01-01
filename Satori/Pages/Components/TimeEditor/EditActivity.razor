@@ -4,28 +4,31 @@
 <div class="activity-editors">
     @if (!KimaiServer.Enabled)
     {
-        <div class="activity-preview">
-            <div class="activity-text">
-                <div class="customer-name">@Activity.ParentProjectSummary.CustomerName</div>
-                <div class="project-name">@Activity.ParentProjectSummary.ProjectName</div>
-                <div class="activity-name">@Activity.ActivityName</div>
-            </div>
-            @if (Activity.ParentProjectSummary.CustomerUrl != null)
-            {
-                <div class="customer-logo">
-                    <img src="@Activity.ParentProjectSummary.CustomerUrl"
-                         alt="@Activity.ParentProjectSummary.CustomerName"
-                         title="@Activity.ParentProjectSummary.CustomerName" />
+        @if (Activity != null)
+        {
+            <div class="activity-preview">
+                <div class="activity-text">
+                    <div class="customer-name">@Activity.ParentProjectSummary.CustomerName</div>
+                    <div class="project-name">@Activity.ParentProjectSummary.ProjectName</div>
+                    <div class="activity-name">@Activity.ActivityName</div>
                 </div>
-            }
-        </div>
+                @if (Activity.ParentProjectSummary.CustomerUrl != null)
+                {
+                    <div class="customer-logo">
+                        <img src="@Activity.ParentProjectSummary.CustomerUrl"
+                             alt="@Activity.ParentProjectSummary.CustomerName"
+                             title="@Activity.ParentProjectSummary.CustomerName" />
+                    </div>
+                }
+            </div>
+        }
     }
     else
     {
         <MudAutocomplete T="Customer"
                          Label="Customer"
                          Value="@_selectedCustomer"
-                         ValueChanged="OnCustomerChanged"
+                         ValueChanged="OnCustomerChangedAsync"
                          SearchFunc="SearchCustomerAsync"
                          Placeholder="Select Customer"
                          Dense="true"
@@ -55,7 +58,7 @@
         <MudAutocomplete T="Project"
                          Label="Project"
                          Value="@_selectedProject"
-                         ValueChanged="OnProjectChanged"
+                         ValueChanged="OnProjectChangedAsync"
                          SearchFunc="SearchProjectAsync"
                          Placeholder="Select Project"
                          Dense="true"
@@ -66,7 +69,7 @@
             <MudAutocomplete T="Activity"
                              Label="Activity"
                              Value="@_selectedActivity"
-                             ValueChanged="OnActivityChanged"
+                             ValueChanged="OnActivityChangedAsync"
                              SearchFunc="SearchActivityAsync"
                              Placeholder="Select Activity"
                              Dense="true"

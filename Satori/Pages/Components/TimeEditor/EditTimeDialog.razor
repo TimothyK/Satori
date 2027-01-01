@@ -83,10 +83,25 @@
                             {
                                 <div class="validation-error">@ActivityValidationMessage</div>
                             }
-                            <EditActivity @ref="_activityEditor" Activity="Activity" />
-                        </td>
-                    </tr>
-                    @foreach (var comment in Comments)
+                                </td>
+                            </tr>
+                            @foreach (var row in ActivityAssignments.Rows)
+                            {
+                                <tr @key="row">
+                                    @foreach (var entry in TimeEntries)
+                                    {
+                                        <td>
+                                            <div class="comment-toggle @row.IsActive[entry]"
+                                                 @onclick="() => ActivityAssignments.Toggle(row, entry)"></div>
+                                        </td>
+                                    }
+                                    <td>
+                                        <EditActivity Activity="row.InitialActivity"
+                                                      SelectionChanged="selection => OnActivitySelectionChanged(row, selection)" />
+                                    </td>
+                                </tr>
+                            }
+                            @foreach (var comment in Comments)
                     {
                         <tr @key="comment">
                             @foreach (var entry in TimeEntries)
@@ -115,6 +130,10 @@
                         </tr>
                     }
                 </table>
+                <MudButton Variant="Variant.Outlined" Size="Size.Small" Class="btn-add-comment ma-1" Style="text-transform: none;"
+                           OnClick="ActivityAssignments.Add">
+                    <span class="add-button-icon">⏱️</span> Add Activity
+                </MudButton>
                 @foreach (var type in AllCommentTypes())
                 {
                     @if (type == CommentType.WorkItem)

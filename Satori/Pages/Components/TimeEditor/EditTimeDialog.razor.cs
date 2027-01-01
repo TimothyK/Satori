@@ -6,13 +6,11 @@ using Satori.AppServices.ViewModels;
 using Satori.AppServices.ViewModels.DailyStandUps;
 using Satori.AppServices.ViewModels.PullRequests;
 using Satori.AppServices.ViewModels.WorkItems;
+using Satori.Kimai.Models;
 using Satori.Pages.Components.TimeEditor.ViewModels;
 using Satori.Pages.Components.TimeEditor.ViewModels.Models;
 using Satori.Utilities;
-using ActivityUpdater = Satori.Kimai.Models.ActivityUpdater;
-using DescriptionUpdater = Satori.Kimai.Models.DescriptionUpdater;
-using KimaiFieldUpdater = Satori.Kimai.Models.KimaiFieldUpdater;
-using ProjectUpdater = Satori.Kimai.Models.ProjectUpdater;
+using TimeEntry = Satori.AppServices.ViewModels.DailyStandUps.TimeEntry;
 
 namespace Satori.Pages.Components.TimeEditor;
 
@@ -23,10 +21,16 @@ public partial class EditTimeDialog
 
     private ActivitySummary Activity { get; set; } = null!;
     private ProjectSummary Project { get; set; } = null!;
-    private EditActivity _activityEditor = null!;
     private PeriodSummary Period => Project.ParentDay.ParentPeriod;
 
     protected List<CommentViewModel> Comments { get; set; } = null!;
+    private ActivityAssignments ActivityAssignments { get; set; } = null!;
+
+    private void OnActivitySelectionChanged(ActivityRow row, (int? ProjectId, int? ActivityId) selection)
+    {
+        row.ProjectId = selection.ProjectId;
+        row.ActivityId = selection.ActivityId;
+    }
 
     protected override void OnParametersSet()
     {
@@ -43,6 +47,7 @@ public partial class EditTimeDialog
         Activity = TimeEntries.Select(t => t.ParentActivitySummary).Distinct().Single();
         Project = Activity.ParentProjectSummary;
 
+        ActivityAssignments = new ActivityAssignments(TimeEntries);
         Comments = BuildComments();
         Validate();
 
@@ -199,6 +204,7 @@ public partial class EditTimeDialog
     private async Task CloseClickAsync()
     {
         //On cancel - reset the ViewModel
+        ActivityAssignments = new ActivityAssignments(TimeEntries);
         Comments = BuildComments();
         Validate();
 
@@ -211,10 +217,7 @@ public partial class EditTimeDialog
     {
         try
         {
-            if (_activityEditor.SelectedActivityId == null)
-            {
-                throw new InvalidOperationException("Select an activity before saving.");
-            }
+            ActivityAssignments.Validate();
 
             await SaveAzureDevOpsTaskAsync();
             await SaveKimaiTimeEntriesAsync();
@@ -248,18 +251,20 @@ public partial class EditTimeDialog
 
     private async Task SaveKimaiTimeEntriesAsync()
     {
-        var activityId = _activityEditor.SelectedActivityId
-                         ?? throw new InvalidOperationException("Select an activity before saving.");
-        var projectId = _activityEditor.SelectedProjectId
-                        ?? throw new InvalidOperationException("Select a project before saving.");
-        var updates = TimeEntries.ToDictionary(entry => entry.Id, entry => new KimaiFieldUpdater[]
-        {
-            new DescriptionUpdater(GetTimeEntryDescription(entry)),
-            new ProjectUpdater(projectId),
-            new ActivityUpdater(activityId)
-        });
+        var updates = ActivityAssignments.BuildUpdates();
+        AddDescriptionUpdates(updates);
 
         await StandUpService.UpdateTimeEntriesAsync(Project.ParentDay, updates);
+    }
+
+    private void AddDescriptionUpdates(Dictionary<int, KimaiFieldUpdater[]> updates)
+    {
+        foreach (var entry in TimeEntries)
+        {
+            updates[entry.Id] = updates[entry.Id]
+                .Prepend(new DescriptionUpdater(GetTimeEntryDescription(entry)))
+                .ToArray();
+        }
     }
 
     private string GetTimeEntryDescription(TimeEntry entry)
