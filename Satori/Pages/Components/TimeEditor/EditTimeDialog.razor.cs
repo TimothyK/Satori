@@ -19,9 +19,8 @@ public partial class EditTimeDialog
     [Parameter]
     public required TimeEntry[] TimeEntries { get; set; }
 
-    private ActivitySummary Activity { get; set; } = null!;
-    private ProjectSummary Project { get; set; } = null!;
-    private PeriodSummary Period => Project.ParentDay.ParentPeriod;
+    private DaySummary Day { get; set; } = null!;
+    private PeriodSummary Period => Day.ParentPeriod;
 
     protected List<CommentViewModel> Comments { get; set; } = null!;
     private ActivityAssignments ActivityAssignments { get; set; } = null!;
@@ -44,8 +43,7 @@ public partial class EditTimeDialog
             return;
         }
 
-        Activity = TimeEntries.Select(t => t.ParentActivitySummary).Distinct().Single();
-        Project = Activity.ParentProjectSummary;
+        Day = TimeEntries.Select(t => t.ParentActivitySummary.ParentProjectSummary.ParentDay).Distinct().Single();
 
         ActivityAssignments = new ActivityAssignments(TimeEntries);
         Comments = BuildComments();
@@ -89,11 +87,12 @@ public partial class EditTimeDialog
     {
         var activityMsg = new StringBuilder();
 
-        if (!Activity.IsActive) activityMsg.AppendLine("Activity is not active.");
-        if (!Activity.ParentProjectSummary.IsActive) activityMsg.AppendLine("Project is not active.");
-        if (!Activity.ParentProjectSummary.CustomerIsActive) activityMsg.AppendLine("Customer is not active.");
-        if (Activity.ActivityName == "TBD") activityMsg.AppendLine("Activity is To Be Determined.");
-        if (Activity.ParentProjectSummary.ProjectName == "TBD") activityMsg.AppendLine("Project is To Be Determined.");
+        var activities = TimeEntries.Select(entry => entry.ParentActivitySummary).Distinct().ToArray();
+        if (activities.Any(activity => !activity.IsActive)) activityMsg.AppendLine("Activity is not active.");
+        if (activities.Any(activity => !activity.ParentProjectSummary.IsActive)) activityMsg.AppendLine("Project is not active.");
+        if (activities.Any(activity => !activity.ParentProjectSummary.CustomerIsActive)) activityMsg.AppendLine("Customer is not active.");
+        if (activities.Any(activity => activity.ActivityName == "TBD")) activityMsg.AppendLine("Activity is To Be Determined.");
+        if (activities.Any(activity => activity.ParentProjectSummary.ProjectName == "TBD")) activityMsg.AppendLine("Project is To Be Determined.");
 
         return activityMsg.ToString();
     }
@@ -254,7 +253,7 @@ public partial class EditTimeDialog
         var updates = ActivityAssignments.BuildUpdates();
         AddDescriptionUpdates(updates);
 
-        await StandUpService.UpdateTimeEntriesAsync(Project.ParentDay, updates);
+        await StandUpService.UpdateTimeEntriesAsync(Day, updates);
     }
 
     private void AddDescriptionUpdates(Dictionary<int, KimaiFieldUpdater[]> updates)

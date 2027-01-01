@@ -69,6 +69,8 @@ internal sealed class TestEditTimeDialog : EditTimeDialog
         set => base.LinkedWorkItems = value;
     }
 
+    public void Initialize() => base.OnParametersSet();
+
     public new Task LoadLinkedPullRequestsAsync() => base.LoadLinkedPullRequestsAsync();
 
     public new Task LoadLinkedWorkItemsAsync() => base.LoadLinkedWorkItemsAsync();

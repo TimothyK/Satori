@@ -71,6 +71,7 @@
                 <a href="@day.Url" target="_blank">
                     <span class="bi bi-box-arrow-up-right"></span>
                 </a></div>
+            <EditTimeDialog TimeEntries="@day.TimeEntries.ToArray()" OnOpening="OnOpeningDialog" OnSaved="OnSavedDialogAsync" OnClosed="OnClosedDialog" />
             <div class="duration-minutes">
                 <span class="">@day.TotalTime.ToString(@"hh\:mm")</span>
             </div>
@@ -90,6 +91,7 @@
                     <a href="@project.Url" target="_blank">
                         <span class="bi bi-box-arrow-up-right"></span>
                     </a></div>
+                <EditTimeDialog TimeEntries="@project.TimeEntries.ToArray()" OnOpening="OnOpeningDialog" OnSaved="OnSavedDialogAsync" OnClosed="OnClosedDialog" />
                 <div class="duration-minutes">
                     <span class="">@project.TotalTime.ToString(@"hh\:mm")</span>
                 </div>
@@ -124,6 +126,7 @@
                     <div class="duration-link" title="Open in Kimai"><a href="@activity.Url" target="_blank">
                             <span class="bi bi-box-arrow-up-right"></span>
                         </a></div>
+                    <EditTimeDialog TimeEntries="@activity.TimeEntries" OnOpening="OnOpeningDialog" OnSaved="OnSavedDialogAsync" OnClosed="OnClosedDialog" />
                     <div class="duration-minutes">
                         <span class="">@activity.TotalTime.ToString(@"hh\:mm")</span>
                     </div>
