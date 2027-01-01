@@ -71,6 +71,9 @@ internal sealed class TestEditTimeDialog : EditTimeDialog
 
     public void Initialize() => base.OnParametersSet();
 
+    public new static ITimeEditorRow[] OrderRows(TimeEntry[] entries, IEnumerable<ActivityViewModel> activities,
+        IEnumerable<CommentViewModel> comments) => EditTimeDialog.OrderRows(entries, activities, comments);
+
     public new Task LoadLinkedPullRequestsAsync() => base.LoadLinkedPullRequestsAsync();
 
     public new Task LoadLinkedWorkItemsAsync() => base.LoadLinkedWorkItemsAsync();

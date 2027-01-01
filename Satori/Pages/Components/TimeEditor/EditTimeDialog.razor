@@ -85,50 +85,53 @@
                             }
                                 </td>
                             </tr>
-                            @foreach (var row in ActivityAssignments.Rows)
+                            @foreach (var editorRow in GetRows())
                             {
-                                <tr @key="row">
-                                    @foreach (var entry in TimeEntries)
-                                    {
+                                @if (editorRow is ActivityViewModel row)
+                                {
+                                    <tr @key="row">
+                                        @foreach (var entry in TimeEntries)
+                                        {
+                                            <td>
+                                                <div class="comment-toggle @row.IsActive[entry]"
+                                                     @onclick="() => ActivityAssignments.Toggle(row, entry)"></div>
+                                            </td>
+                                        }
                                         <td>
-                                            <div class="comment-toggle @row.IsActive[entry]"
-                                                 @onclick="() => ActivityAssignments.Toggle(row, entry)"></div>
+                                            <EditActivity Activity="row.InitialActivity"
+                                                          SelectionChanged="selection => OnActivitySelectionChanged(row, selection)" />
                                         </td>
-                                    }
-                                    <td>
-                                        <EditActivity Activity="row.InitialActivity"
-                                                      SelectionChanged="selection => OnActivitySelectionChanged(row, selection)" />
-                                    </td>
-                                </tr>
+                                    </tr>
+                                }
+                                else if (editorRow is CommentViewModel comment)
+                                {
+                                    <tr @key="comment">
+                                        @foreach (var entry in TimeEntries)
+                                        {
+                                            <td>
+                                                <div class="comment-toggle @comment.IsActive[entry]" @onclick="() => comment.ToggleActiveAsync(entry)"></div>
+                                            </td>
+                                        }
+                                        <td>
+                                            @if (comment is WorkItemCommentViewModel workItemComment)
+                                            {
+                                                <EditWorkItem ViewModel="workItemComment" Activity="workItemComment.TimeEntries.FirstOrDefault(entry => workItemComment.IsActive[entry])?.ParentActivitySummary ?? TimeEntries[0].ParentActivitySummary" OnWorkItemChanged="LoadLinkedPullRequestsAsync"></EditWorkItem>
+                                            }
+                                            else if (comment is PullRequestCommentViewModel pullRequestComment)
+                                            {
+                                                <EditPullRequest ViewModel="pullRequestComment" />
+                                            }
+                                            else
+                                            {
+                                                <div class="comment">
+                                                    <div class="comment-type">@comment.Type.Icon</div>
+                                                    <div class="comment-box"><input type="text" @ref="comment.TextBox" placeholder="@comment.Type.PlaceholderText" @bind="comment.Text"/></div>
+                                                </div>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
                             }
-                            @foreach (var comment in Comments)
-                    {
-                        <tr @key="comment">
-                            @foreach (var entry in TimeEntries)
-                            {
-                                <td>
-                                    <div class="comment-toggle @comment.IsActive[entry]" @onclick="() => comment.ToggleActiveAsync(entry)"></div>
-                                </td>
-                            }
-                            <td>
-                                @if (comment is WorkItemCommentViewModel workItemComment)
-                                {
-                                    <EditWorkItem ViewModel="workItemComment" Activity="workItemComment.TimeEntries.FirstOrDefault(entry => workItemComment.IsActive[entry])?.ParentActivitySummary ?? TimeEntries[0].ParentActivitySummary" OnWorkItemChanged="LoadLinkedPullRequestsAsync"></EditWorkItem>
-                                }
-                                else if (comment is PullRequestCommentViewModel pullRequestComment)
-                                {
-                                    <EditPullRequest ViewModel="pullRequestComment" />
-                                }
-                                else
-                                {
-                                    <div class="comment">
-                                        <div class="comment-type">@comment.Type.Icon</div>
-                                        <div class="comment-box"><input type="text" @ref="comment.TextBox" placeholder="@comment.Type.PlaceholderText" @bind="comment.Text"/></div>
-                                    </div>
-                                }
-                            </td>
-                        </tr>
-                    }
                 </table>
                 <MudButton Variant="Variant.Outlined" Size="Size.Small" Class="btn-add-comment ma-1" Style="text-transform: none;"
                            OnClick="ActivityAssignments.Add">

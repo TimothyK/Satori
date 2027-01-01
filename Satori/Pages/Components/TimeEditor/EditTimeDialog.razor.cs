@@ -24,11 +24,54 @@ public partial class EditTimeDialog
 
     protected List<CommentViewModel> Comments { get; set; } = null!;
     private ActivityAssignments ActivityAssignments { get; set; } = null!;
+    private ITimeEditorRow[] _initialRows = [];
 
-    private void OnActivitySelectionChanged(ActivityRow row, (int? ProjectId, int? ActivityId) selection)
+    private IEnumerable<ITimeEditorRow> GetRows() => _initialRows.Concat(
+        ActivityAssignments.Rows.Cast<ITimeEditorRow>().Concat(Comments).Except(_initialRows));
+
+    protected static ITimeEditorRow[] OrderRows(TimeEntry[] entries, IEnumerable<ActivityViewModel> activities,
+        IEnumerable<CommentViewModel> comments)
     {
-        row.ProjectId = selection.ProjectId;
-        row.ActivityId = selection.ActivityId;
+        var orderedRows = activities.Cast<ITimeEditorRow>().Concat(comments)
+            .OrderBy(row =>
+            {
+                var index = Array.FindIndex(entries, entry => row.IsActive[entry]);
+                return index >= 0 ? index : int.MaxValue;
+            })
+            .ThenBy(row => row.SortOrder)
+            .ToArray();
+        var result = new List<ITimeEditorRow>();
+        var emitted = new HashSet<ITimeEditorRow>();
+
+        void AddRow(ITimeEditorRow row)
+        {
+            if (!emitted.Add(row)) return;
+            result.Add(row);
+
+            if (row.GroupsRelatedRows)
+            {
+                var selectedEntries = entries.Where(entry => row.IsActive[entry]).ToArray();
+                var related = orderedRows.OfType<CommentViewModel>()
+                    .Where(comment => selectedEntries.Any(entry => comment.IsActive[entry]))
+                    .OrderBy(comment => comment.SortOrder);
+                foreach (var comment in related)
+                {
+                    AddRow(comment);
+                }
+            }
+        }
+
+        foreach (var row in orderedRows)
+        {
+            AddRow(row);
+        }
+        return result.ToArray();
+    }
+
+    private void OnActivitySelectionChanged(ActivityViewModel viewModel, (int? ProjectId, int? ActivityId) selection)
+    {
+        viewModel.ProjectId = selection.ProjectId;
+        viewModel.ActivityId = selection.ActivityId;
     }
 
     protected override void OnParametersSet()
@@ -47,6 +90,7 @@ public partial class EditTimeDialog
 
         ActivityAssignments = new ActivityAssignments(TimeEntries);
         Comments = BuildComments();
+        _initialRows = OrderRows(TimeEntries, ActivityAssignments.Rows, Comments);
         Validate();
 
         base.OnParametersSet();
@@ -205,6 +249,7 @@ public partial class EditTimeDialog
         //On cancel - reset the ViewModel
         ActivityAssignments = new ActivityAssignments(TimeEntries);
         Comments = BuildComments();
+        _initialRows = OrderRows(TimeEntries, ActivityAssignments.Rows, Comments);
         Validate();
 
         //Close the dialog

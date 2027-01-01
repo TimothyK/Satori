@@ -5,7 +5,7 @@ using Satori.Pages.Components.TimeEditor.ViewModels.Models;
 
 namespace Satori.Pages.Components.TimeEditor.ViewModels;
 
-public class CommentViewModel
+public class CommentViewModel : ITimeEditorRow
 {
     protected CommentViewModel(CommentType type, string? text, IEnumerable<TimeEntry> allTimeEntries,
         IEnumerable<TimeEntry> activeTimeEntries)
@@ -28,7 +28,9 @@ public class CommentViewModel
     }
 
     public CommentType Type { get; set; }
-    
+    public int SortOrder => ActivityViewModel.EditorRowSortOrder + 1 + (int)Type;
+    bool ITimeEditorRow.GroupsRelatedRows => Type == CommentType.WorkItem;
+
     private string? _text;
     public string? Text
     {
