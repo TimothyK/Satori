@@ -93,6 +93,31 @@ public class UpdateTimeEntryDescriptionTests
             var body = JsonDocument.Parse(ReadRequestBody(request)).RootElement;
             body.GetProperty("description").GetString().ShouldBe("D#12345 Coding");
             body.TryGetProperty("activity", out _).ShouldBeFalse();
+            body.TryGetProperty("project", out _).ShouldBeFalse();
+            return true;
+        }
+    }
+
+    [TestMethod]
+    public async Task UpdatesProjectAndActivityAlongsideDescription()
+    {
+        //Arrange
+        const int projectId = 123;
+        const int activityId = 456;
+
+        //Act
+        await UpdateTimeEntryAsync(1, VerifyRequest, new DescriptionUpdater("Updated description"),
+            new ProjectUpdater(projectId), new ActivityUpdater(activityId));
+
+        //Assert
+        static bool VerifyRequest(HttpRequestMessage request)
+        {
+            request.Method.ShouldBe(HttpMethod.Patch);
+            var body = JsonDocument.Parse(ReadRequestBody(request)).RootElement;
+            body.GetProperty("description").GetString().ShouldBe("Updated description");
+            body.GetProperty("project").GetInt32().ShouldBe(123);
+            body.GetProperty("activity").GetInt32().ShouldBe(456);
+            body.TryGetProperty("customer", out _).ShouldBeFalse();
             return true;
         }
     }

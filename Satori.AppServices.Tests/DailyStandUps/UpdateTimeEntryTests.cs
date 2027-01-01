@@ -5,6 +5,8 @@ using Satori.AppServices.Tests.TestDoubles.AzureDevOps.Builders;
 using Satori.AppServices.ViewModels.DailyStandUps;
 using Satori.AppServices.ViewModels.WorkItems;
 using Shouldly;
+using Moq;
+using Satori.Kimai.Models;
 using KimaiTimeEntry = Satori.Kimai.Models.TimeEntry;
 
 namespace Satori.AppServices.Tests.DailyStandUps;
@@ -52,6 +54,103 @@ public class UpdateTimeEntryTests : DailyStandUpTests
     #endregion Act
 
     #endregion Helpers
+
+    [TestMethod]
+    public async Task ActivityAndDescriptionAreUpdatedForEveryEntryAndDayIsReloaded()
+    {
+        //Arrange
+        var activity = TestActivities.First();
+        var selectedActivity = TestActivities.First(a => a.Id != activity.Id && a.Project!.Id == activity.Project!.Id);
+        var entries = new[] { BuildTimeEntry(activity), BuildTimeEntry(activity) };
+        var period = await GetPeriodAsync(Today, Today);
+        var originalDay = period.Days.Single();
+        var updates = entries.ToDictionary(entry => entry.Id, entry => new KimaiFieldUpdater[]
+        {
+            new DescriptionUpdater($"Updated entry {entry.Id}"),
+            new ActivityUpdater(selectedActivity.Id)
+        });
+
+        //Act
+        await Server.UpdateTimeEntriesAsync(originalDay, updates);
+
+        //Assert
+        period.Days.Single().ShouldNotBeSameAs(originalDay);
+        foreach (var entry in entries)
+        {
+            var description = $"Updated entry {entry.Id}";
+            Kimai.Mock.Verify(server => server.UpdateTimeEntryAsync(entry.Id,
+                It.Is<KimaiFieldUpdater[]>(fields => fields.Length == 2
+                    && fields.OfType<DescriptionUpdater>().Single().Value == description
+                    && fields.OfType<ActivityUpdater>().Single().Value == selectedActivity.Id)), Times.Once);
+            var reloadedEntry = period.TimeEntries.Single(e => e.Id == entry.Id);
+            reloadedEntry.OtherComments.ShouldBe(description);
+            reloadedEntry.ParentActivitySummary.ActivityId.ShouldBe(selectedActivity.Id);
+        }
+    }
+
+    [TestMethod]
+    public async Task MovesEveryEntryToAnotherCustomersProjectAndReloadsDay()
+    {
+        //Arrange
+        var activity = TestActivities.First();
+        var selectedActivity = TestActivities.First(a => a.Project!.Customer.Id != activity.Project!.Customer.Id);
+        var selectedProject = selectedActivity.Project!;
+        var entries = new[] { BuildTimeEntry(activity), BuildTimeEntry(activity) };
+        BuildTimeEntry(selectedActivity);
+        var period = await GetPeriodAsync(Today, Today);
+        var originalDay = period.Days.Single();
+        var updates = entries.ToDictionary(entry => entry.Id, entry => new KimaiFieldUpdater[]
+        {
+            new DescriptionUpdater($"Moved entry {entry.Id}"),
+            new ProjectUpdater(selectedProject.Id),
+            new ActivityUpdater(selectedActivity.Id)
+        });
+
+        //Act
+        await Server.UpdateTimeEntriesAsync(originalDay, updates);
+
+        //Assert
+        period.Days.Single().ShouldNotBeSameAs(originalDay);
+        foreach (var entry in entries)
+        {
+            var description = $"Moved entry {entry.Id}";
+            Kimai.Mock.Verify(server => server.UpdateTimeEntryAsync(entry.Id,
+                It.Is<KimaiFieldUpdater[]>(fields => fields.Length == 3
+                    && fields.OfType<DescriptionUpdater>().Single().Value == description
+                    && fields.OfType<ProjectUpdater>().Single().Value == selectedProject.Id
+                    && fields.OfType<ActivityUpdater>().Single().Value == selectedActivity.Id)), Times.Once);
+            var reloadedEntry = period.TimeEntries.Single(e => e.Id == entry.Id);
+            reloadedEntry.OtherComments.ShouldBe(description);
+            reloadedEntry.ParentActivitySummary.ActivityId.ShouldBe(selectedActivity.Id);
+            reloadedEntry.ParentActivitySummary.ParentProjectSummary.ProjectId.ShouldBe(selectedProject.Id);
+            reloadedEntry.ParentActivitySummary.ParentProjectSummary.CustomerId.ShouldBe(selectedProject.Customer.Id);
+        }
+    }
+
+    [TestMethod]
+    public async Task FailedUpdateDoesNotReloadDay()
+    {
+        //Arrange
+        var entries = new[] { BuildTimeEntry(), BuildTimeEntry() };
+        var period = await GetPeriodAsync(Today, Today);
+        var originalDay = period.Days.Single();
+        var updates = entries.ToDictionary(entry => entry.Id, _ => new KimaiFieldUpdater[]
+        {
+            new DescriptionUpdater("Updated description"),
+            new ActivityUpdater(TestActivities.First().Id)
+        });
+        Kimai.Mock.Setup(server => server.UpdateTimeEntryAsync(entries[1].Id, It.IsAny<KimaiFieldUpdater[]>()))
+            .ThrowsAsync(new InvalidOperationException("Update failed"));
+        Kimai.Mock.Invocations.Clear();
+
+        //Act
+        var exception = await Should.ThrowAsync<InvalidOperationException>(() => Server.UpdateTimeEntriesAsync(originalDay, updates));
+
+        //Assert
+        exception.Message.ShouldBe("Update failed");
+        period.Days.Single().ShouldBeSameAs(originalDay);
+        Kimai.Mock.Verify(server => server.GetTimeSheetAsync(It.IsAny<TimeSheetFilter>()), Times.Never);
+    }
 
     [TestMethod]
     public async Task ASmokeTest()

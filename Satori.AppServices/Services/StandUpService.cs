@@ -819,11 +819,27 @@ public partial class StandUpService(
         await UpdateViewModelAsync(day);
     }
 
+    /// <summary>
+    /// Updates the specified fields on each Kimai time entry and reloads the day after all updates succeed.
+    /// </summary>
+    public async Task UpdateTimeEntriesAsync(DaySummary day, Dictionary<int, KimaiFieldUpdater[]> updates)
+    {
+        await UpdateKimaiTimeEntriesAsync(updates);
+        await UpdateViewModelAsync(day);
+    }
+
     private async Task UpdateKimaiTimeEntryDescriptionAsync(Dictionary<int, string> newDescriptionMap)
     {
-        foreach (var kvp in newDescriptionMap)
+        var updates = newDescriptionMap.ToDictionary(kvp => kvp.Key,
+            kvp => new KimaiFieldUpdater[] { new DescriptionUpdater(kvp.Value) });
+        await UpdateKimaiTimeEntriesAsync(updates);
+    }
+
+    private async Task UpdateKimaiTimeEntriesAsync(Dictionary<int, KimaiFieldUpdater[]> updates)
+    {
+        foreach (var kvp in updates)
         {
-            await kimai.UpdateTimeEntryAsync(kvp.Key, new DescriptionUpdater(kvp.Value));
+            await kimai.UpdateTimeEntryAsync(kvp.Key, kvp.Value);
         }
     }
 

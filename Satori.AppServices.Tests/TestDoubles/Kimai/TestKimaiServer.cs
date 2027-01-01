@@ -159,6 +159,9 @@ internal class TestKimaiServer
                 case "description":
                     entry.Description = (string)field.Value;
                     break;
+                case "project":
+                    entry.Project = FindOrCreateProject((int)field.Value);
+                    break;
                 case "activity":
                     entry.Activity = FindOrCreateActivity((int)field.Value, entry.Project.Id);
                     break;

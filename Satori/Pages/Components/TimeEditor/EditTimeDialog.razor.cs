@@ -9,6 +9,10 @@ using Satori.AppServices.ViewModels.WorkItems;
 using Satori.Pages.Components.TimeEditor.ViewModels;
 using Satori.Pages.Components.TimeEditor.ViewModels.Models;
 using Satori.Utilities;
+using ActivityUpdater = Satori.Kimai.Models.ActivityUpdater;
+using DescriptionUpdater = Satori.Kimai.Models.DescriptionUpdater;
+using KimaiFieldUpdater = Satori.Kimai.Models.KimaiFieldUpdater;
+using ProjectUpdater = Satori.Kimai.Models.ProjectUpdater;
 
 namespace Satori.Pages.Components.TimeEditor;
 
@@ -19,6 +23,7 @@ public partial class EditTimeDialog
 
     private ActivitySummary Activity { get; set; } = null!;
     private ProjectSummary Project { get; set; } = null!;
+    private EditActivity _activityEditor = null!;
     private PeriodSummary Period => Project.ParentDay.ParentPeriod;
 
     protected List<CommentViewModel> Comments { get; set; } = null!;
@@ -206,6 +211,11 @@ public partial class EditTimeDialog
     {
         try
         {
+            if (_activityEditor.SelectedActivityId == null)
+            {
+                throw new InvalidOperationException("Select an activity before saving.");
+            }
+
             await SaveAzureDevOpsTaskAsync();
             await SaveKimaiTimeEntriesAsync();
         }
@@ -238,9 +248,18 @@ public partial class EditTimeDialog
 
     private async Task SaveKimaiTimeEntriesAsync()
     {
-        var newDescriptionMap = TimeEntries.ToDictionary(entry => entry.Id, GetTimeEntryDescription);
+        var activityId = _activityEditor.SelectedActivityId
+                         ?? throw new InvalidOperationException("Select an activity before saving.");
+        var projectId = _activityEditor.SelectedProjectId
+                        ?? throw new InvalidOperationException("Select a project before saving.");
+        var updates = TimeEntries.ToDictionary(entry => entry.Id, entry => new KimaiFieldUpdater[]
+        {
+            new DescriptionUpdater(GetTimeEntryDescription(entry)),
+            new ProjectUpdater(projectId),
+            new ActivityUpdater(activityId)
+        });
 
-        await StandUpService.UpdateTimeEntryDescriptionAsync(Project.ParentDay, newDescriptionMap);
+        await StandUpService.UpdateTimeEntriesAsync(Project.ParentDay, updates);
     }
 
     private string GetTimeEntryDescription(TimeEntry entry)

@@ -83,7 +83,7 @@
                             {
                                 <div class="validation-error">@ActivityValidationMessage</div>
                             }
-                            <EditActivity Activity="Activity" />
+                            <EditActivity @ref="_activityEditor" Activity="Activity" />
                         </td>
                     </tr>
                     @foreach (var comment in Comments)

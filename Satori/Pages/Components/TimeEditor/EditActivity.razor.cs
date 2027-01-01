@@ -19,6 +19,9 @@ public partial class EditActivity
     private Activity? _selectedActivity;
     private (int ProjectId, int ActivityId)? _initializedActivityIdentity;
 
+    public int? SelectedActivityId => KimaiServer.Enabled ? _selectedActivity?.Id : Activity.ActivityId;
+    public int? SelectedProjectId => KimaiServer.Enabled ? _selectedProject?.Id : Activity.ParentProjectSummary.ProjectId;
+
     private string? CustomerInputStyle => _selectedCustomer == null
         ? null
         : $"--customer-logo: url('{_selectedCustomer.Logo}');";
