@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using Satori.AppServices.ViewModels.Abstractions;
 using Satori.AppServices.ViewModels.DailyStandUps;
 using Satori.Kimai;
 using Satori.Kimai.ViewModels;
@@ -21,6 +22,13 @@ public partial class EditActivity
     private Project? _selectedProject;
     private Activity? _selectedActivity;
     private (int ProjectId, int ActivityId)? _initializedActivityIdentity;
+
+    /// <summary>
+    /// The current selection, which can be passed to components that accept an <see cref="IActivity"/>.
+    /// </summary>
+    public IActivity Value => new ActivitySelection(SelectedProjectId, SelectedActivityId);
+
+    private sealed record ActivitySelection(int? ProjectId, int? ActivityId) : IActivity;
 
     public int? SelectedActivityId => KimaiServer.Enabled ? _selectedActivity?.Id : Activity?.ActivityId;
     public int? SelectedProjectId => KimaiServer.Enabled ? _selectedProject?.Id : Activity?.ParentProjectSummary.ProjectId;

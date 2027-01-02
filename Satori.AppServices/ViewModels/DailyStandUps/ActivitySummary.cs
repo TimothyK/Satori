@@ -1,9 +1,13 @@
 ﻿
+using Satori.AppServices.ViewModels.Abstractions;
+
 namespace Satori.AppServices.ViewModels.DailyStandUps;
 
-public class ActivitySummary : ISummary
+public class ActivitySummary : ISummary, IActivity
 {
     public int ActivityId { get; init; }
+    int? IActivity.ActivityId => ActivityId;
+    int? IActivity.ProjectId => ParentProjectSummary.ProjectId;
     public required string ActivityName { get; init; }
 
     public required ProjectSummary ParentProjectSummary { get; init; }

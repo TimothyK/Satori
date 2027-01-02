@@ -2,11 +2,11 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using Satori.AppServices.ViewModels;
-using Satori.AppServices.ViewModels.DailyStandUps;
 using Satori.AppServices.ViewModels.WorkItems;
 using Satori.Utilities;
 using System.Text.RegularExpressions;
 using Satori.AppServices.Services;
+using Satori.AppServices.ViewModels.Abstractions;
 
 namespace Satori.Pages.Components;
 
@@ -18,8 +18,11 @@ public partial class WorkItemView
     [Parameter] 
     public TimeSpan? TimeRemaining { get; set; }
 
+    /// <summary>
+    /// The Kimai activity the time is being recorded against.  Null if unknown, in which case the project code is not validated.
+    /// </summary>
     [Parameter]
-    public required ActivitySummary Activity { get; set; }
+    public IActivity? Activity { get; set; }
 
 
     private Person CurrentUser { get; set; } = Person.Empty;
@@ -60,13 +63,17 @@ public partial class WorkItemView
         var requiredProject = requiredActivity?.Project ?? WorkItem?.KimaiProject ?? WorkItem?.Parent?.KimaiProject;
 
         bool isValid;
-        if (requiredActivity != null)
+        if (Activity?.ProjectId == null && Activity?.ActivityId == null)
         {
-            isValid = requiredActivity.Id == Activity.ActivityId;
+            isValid = true;
+        }
+        else if (requiredActivity != null)
+        {
+            isValid = requiredActivity.Id == Activity?.ActivityId;
         }
         else if (requiredProject != null)
         {
-            isValid = requiredProject.Id == Activity.ParentProjectSummary.ProjectId;
+            isValid = requiredProject.Id == Activity?.ProjectId;
         }
         else
         {

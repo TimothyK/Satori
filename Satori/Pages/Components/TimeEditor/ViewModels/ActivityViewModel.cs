@@ -1,9 +1,10 @@
+using Satori.AppServices.ViewModels.Abstractions;
 using Satori.AppServices.ViewModels.DailyStandUps;
 using Satori.Pages.Components.TimeEditor.ViewModels.Models;
 
 namespace Satori.Pages.Components.TimeEditor.ViewModels;
 
-public sealed class ActivityViewModel(ActivitySummary? activity, TimeEntry[] entries, IEnumerable<TimeEntry> activeEntries) : ITimeEditorRow
+public sealed class ActivityViewModel(ActivitySummary? activity, TimeEntry[] entries, IEnumerable<TimeEntry> activeEntries) : ITimeEditorRow, IActivity
 {
     internal const int EditorRowSortOrder = 0;
     int ITimeEditorRow.SortOrder => EditorRowSortOrder;

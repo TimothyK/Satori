@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
 using Satori.AppServices.ViewModels;
-using Satori.AppServices.ViewModels.DailyStandUps;
+using Satori.AppServices.ViewModels.Abstractions;
 using Satori.AppServices.ViewModels.WorkItems;
 using Satori.Pages.Components.TimeEditor.ViewModels;
 using Satori.Pages.Components.TimeEditor.ViewModels.Models;
@@ -13,7 +13,7 @@ namespace Satori.Pages.Components.TimeEditor;
 public partial class EditWorkItem
 {
     [Parameter] public required WorkItemCommentViewModel ViewModel { get; set; }
-    [Parameter] public required ActivitySummary Activity { get; set; }
+    [Parameter] public IActivity? Activity { get; set; }
     [Parameter] public EventCallback OnWorkItemChanged { get; set; }
 
     private Person CurrentUser { get; set; } = Person.Empty;

@@ -115,7 +115,7 @@
                                         <td>
                                             @if (comment is WorkItemCommentViewModel workItemComment)
                                             {
-                                                <EditWorkItem ViewModel="workItemComment" Activity="workItemComment.TimeEntries.FirstOrDefault(entry => workItemComment.IsActive[entry])?.ParentActivitySummary ?? TimeEntries[0].ParentActivitySummary" OnWorkItemChanged="LoadLinkedPullRequestsAsync"></EditWorkItem>
+                                                <EditWorkItem ViewModel="workItemComment" Activity="GetActivity(workItemComment)" OnWorkItemChanged="LoadLinkedPullRequestsAsync"></EditWorkItem>
                                             }
                                             else if (comment is PullRequestCommentViewModel pullRequestComment)
                                             {

@@ -3,6 +3,7 @@ using CodeMonkeyProjectiles.Linq;
 using Microsoft.AspNetCore.Components;
 using Satori.AppServices.Services.CommentParsing;
 using Satori.AppServices.ViewModels;
+using Satori.AppServices.ViewModels.Abstractions;
 using Satori.AppServices.ViewModels.DailyStandUps;
 using Satori.AppServices.ViewModels.PullRequests;
 using Satori.AppServices.ViewModels.WorkItems;
@@ -66,6 +67,15 @@ public partial class EditTimeDialog
             AddRow(row);
         }
         return result.ToArray();
+    }
+
+    /// <summary>
+    /// The project and activity currently chosen in the activity row of the first time entry the work item is selected on.
+    /// </summary>
+    private ActivityViewModel? GetActivity(CommentViewModel comment)
+    {
+        var entry = TimeEntries.FirstOrDefault(entry => comment.IsActive[entry]) ?? TimeEntries[0];
+        return ActivityAssignments.Rows.SingleOrDefault(row => row.IsActive[entry]);
     }
 
     private void OnActivitySelectionChanged(ActivityViewModel viewModel, (int? ProjectId, int? ActivityId) selection)
