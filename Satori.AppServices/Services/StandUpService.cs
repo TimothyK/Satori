@@ -115,10 +115,18 @@ public partial class StandUpService(
             Begin = begin.ToDateTime(TimeOnly.MinValue),
             End = end.ToDateTime(TimeOnly.MaxValue),
             IsRunning = null,
-            Page = 1,
             Size = 250,
         };
 
+        var timeSheet = await GetTimeSheetAsync(filter);
+
+        SetIsOverlapping(timeSheet);
+
+        return timeSheet;
+    }
+
+    private async Task<List<KimaiTimeEntry>> GetTimeSheetAsync(TimeSheetFilter filter)
+    {
         var timeSheet = new List<KimaiTimeEntry>();
         bool done;
         do
@@ -141,9 +149,32 @@ public partial class StandUpService(
             }
         } while (!done);
 
-        SetIsOverlapping(timeSheet);
-
         return timeSheet;
+    }
+
+    /// <summary>
+    /// Gets all the current user's time entries that are not exported yet, regardless of the date,
+    /// that are linked to an Azure DevOps work item through the Kimai description.
+    /// </summary>
+    public async Task<UnexportedTimeEntry[]> GetUnexportedWorkItemTimeEntriesAsync()
+    {
+        if (!kimai.Enabled || !azureDevOps.Enabled)
+        {
+            return [];
+        }
+
+        var filter = new TimeSheetFilter() { Exported = false, Size = 250 };
+        var timeSheet = await GetTimeSheetAsync(filter);
+
+        return timeSheet
+            .SelectWhereHasValue(entry =>
+            {
+                var workItemComment = CommentParser.Parse(entry.Description).OfType<WorkItemComment>().FirstOrDefault();
+                return workItemComment == null
+                    ? null
+                    : new UnexportedTimeEntry(entry.Id, workItemComment.WorkItems.Last().Id, entry.Begin, entry.End);
+            })
+            .ToArray();
     }
 
     private void AddMissingDays(PeriodSummary period, IEnumerable<DateOnly> allDays)

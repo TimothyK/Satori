@@ -67,7 +67,7 @@ public class LinkedPullRequestMenuTests
     {
         var entry = new TimeEntry { ParentActivitySummary = null! };
         var comments = items.Select(CommentViewModel (item) => WorkItemCommentViewModel.FromExisting(
-            item, [entry], PeriodSummary.CreateEmpty()))
+            item, [entry], []))
             .ToList();
         var dialog = TestEditTimeDialog.Create(server, alerts, [entry]);
         dialog.Comments = comments;

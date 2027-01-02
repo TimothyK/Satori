@@ -47,6 +47,8 @@ public class TimeSheetFilterTests
 
     [TestMethod] public void Active() => BuildUrlWith(filter => filter.IsRunning = true).Query.ShouldBe("active=1");
     [TestMethod] public void Stopped() => BuildUrlWith(filter => filter.IsRunning = false).Query.ShouldBe("active=0");
+    [TestMethod] public void Exported() => BuildUrlWith(filter => filter.Exported = true).Query.ShouldBe("exported=1");
+    [TestMethod] public void NotExported() => BuildUrlWith(filter => filter.Exported = false).Query.ShouldBe("exported=0");
     [TestMethod] public void Term() => BuildUrlWith(filter => filter.Term = "D#12345").Query.ShouldBe("term=D%2312345");
     [TestMethod] public void Page() => BuildUrlWith(filter => filter.Page = 2).Query.ShouldBe("page=2");
     [TestMethod] public void Size() => BuildUrlWith(filter => filter.Size = 1).Query.ShouldBe("size=1");

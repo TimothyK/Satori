@@ -21,7 +21,7 @@ public partial class EditTimeDialog
     public required TimeEntry[] TimeEntries { get; set; }
 
     private DaySummary Day { get; set; } = null!;
-    private PeriodSummary Period => Day.ParentPeriod;
+    private UnexportedTimeEntry[] _unexportedTime = [];
 
     protected List<CommentViewModel> Comments { get; set; } = null!;
     private ActivityAssignments ActivityAssignments { get; set; } = null!;
@@ -180,7 +180,7 @@ public partial class EditTimeDialog
                 .FromExisting(
                     workItem ?? throw new InvalidOperationException()
                     , TimeEntries
-                    , Period
+                    , _unexportedTime
                 ).With(x => x.WorkItemActivatedAsync += OnWorkItemActivatedAsync))
             .ToList();
     }
@@ -249,9 +249,20 @@ public partial class EditTimeDialog
         LinkedPullRequests = [];
         if (ConnectionSettingsStore.GetAzureDevOpsSettings().Enabled)
         {
+            await LoadUnexportedTimeAsync();
             await LoadLinkedWorkItemsAsync();
             await LoadLinkedPullRequestsAsync();
         }
+    }
+
+    private async Task LoadUnexportedTimeAsync()
+    {
+        _unexportedTime = await StandUpService.GetUnexportedWorkItemTimeEntriesAsync();
+        foreach (var comment in Comments.OfType<WorkItemCommentViewModel>())
+        {
+            comment.SetUnexportedTime(_unexportedTime);
+        }
+        Validate();
     }
 
     private async Task CloseClickAsync()
@@ -430,7 +441,7 @@ public partial class EditTimeDialog
         var comment = Comments.OfType<WorkItemCommentViewModel>().FirstOrDefault(vm => vm.WorkItem?.Id == workItem.Id);
         if (comment == null)
         {
-            comment = WorkItemCommentViewModel.FromNew(TimeEntries, Period);
+            comment = WorkItemCommentViewModel.FromNew(TimeEntries, _unexportedTime);
             comment.WorkItemActivatedAsync += OnWorkItemActivatedAsync;
             comment.HasChanged += OnCommentHasChanged;
             Comments.Add(comment);
@@ -535,7 +546,7 @@ public partial class EditTimeDialog
 
     private void AddComment(CommentType type)
     {
-        var comment = type == CommentType.WorkItem ? WorkItemCommentViewModel.FromNew(TimeEntries, Period).With(x => x.WorkItemActivatedAsync += OnWorkItemActivatedAsync)
+        var comment = type == CommentType.WorkItem ? WorkItemCommentViewModel.FromNew(TimeEntries, _unexportedTime).With(x => x.WorkItemActivatedAsync += OnWorkItemActivatedAsync)
             : type == CommentType.PullRequest ? PullRequestCommentViewModel.FromNew(TimeEntries).With(x => x.PullRequestActivatedAsync += OnPullRequestActivatedAsync)
             : CommentViewModel.FromNew(type, TimeEntries);
 

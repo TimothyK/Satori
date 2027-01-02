@@ -12,18 +12,18 @@ namespace Satori.Pages.Components.TimeEditor.ViewModels;
 
 public class WorkItemCommentViewModel : CommentViewModel
 {
-    private readonly PeriodSummary _period;
+    private UnexportedTimeEntry[] _allUnexportedTime;
 
     #region Constructors
 
-    private WorkItemCommentViewModel(WorkItem? workItem, TimeEntry[] allTimeEntries, IEnumerable<TimeEntry> activeTimeEntries, PeriodSummary period)
+    private WorkItemCommentViewModel(WorkItem? workItem, TimeEntry[] allTimeEntries, IEnumerable<TimeEntry> activeTimeEntries, UnexportedTimeEntry[] unexportedTime)
         : base(
             CommentType.WorkItem
             , CommentType.WorkItem.GetComment(allTimeEntries.FirstOrDefault(entry => entry.Task == workItem))
             , allTimeEntries
             , activeTimeEntries)
     {
-        _period = period;
+        _allUnexportedTime = unexportedTime;
 
 
         if (workItem != null)
@@ -32,14 +32,14 @@ public class WorkItemCommentViewModel : CommentViewModel
         }
     }
 
-    public static WorkItemCommentViewModel FromNew(TimeEntry[] timeEntries, PeriodSummary period)
+    public static WorkItemCommentViewModel FromNew(TimeEntry[] timeEntries, UnexportedTimeEntry[] unexportedTime)
     {
-        var vm = new WorkItemCommentViewModel(workItem: null, timeEntries, [], period);
+        var vm = new WorkItemCommentViewModel(workItem: null, timeEntries, [], unexportedTime);
         return vm;
     }
-    public static WorkItemCommentViewModel FromExisting(WorkItem workItem, TimeEntry[] timeEntries, PeriodSummary period)
+    public static WorkItemCommentViewModel FromExisting(WorkItem workItem, TimeEntry[] timeEntries, UnexportedTimeEntry[] unexportedTime)
     {
-        var vm = new WorkItemCommentViewModel(workItem, timeEntries, timeEntries.Where(entry => entry.Task == workItem), period);
+        var vm = new WorkItemCommentViewModel(workItem, timeEntries, timeEntries.Where(entry => entry.Task == workItem), unexportedTime);
         return vm;
     }
 
@@ -56,18 +56,37 @@ public class WorkItemCommentViewModel : CommentViewModel
 
         State = workItem.State;
 
-        UnexportedTimeEntries =  
-            _period.Days
-                .Where(day => !day.AllExported)
-                .SelectMany(day => day.TimeEntries)
-                .Except(TimeEntries)
-                .Where(entry => entry.Task?.Id == workItem.Id)
-                .Where(entry => !entry.Exported)
-                .ToArray();
-
-        SetTimeRemaining();
+        ResetUnexportedTime();
         TimeRemainingInput = TimeRemaining?.TotalHours.ToNearest(0.1) ?? 0.0;
         OnHasChanged();
+    }
+
+    /// <summary>
+    /// Replaces the set of all the user's time entries that are not exported yet.
+    /// Only the entries for this work item, that are not in this dialog, are used to compute <see cref="UnexportedTime"/>.
+    /// </summary>
+    public void SetUnexportedTime(UnexportedTimeEntry[] unexportedTime)
+    {
+        _allUnexportedTime = unexportedTime;
+        if (WorkItem == null)
+        {
+            return;
+        }
+
+        ResetUnexportedTime();
+        TimeRemainingInput = TimeRemaining?.TotalHours.ToNearest(0.1) ?? 0.0;
+        OnHasChanged();
+    }
+
+    private void ResetUnexportedTime()
+    {
+        var dialogEntryIds = TimeEntries.Select(entry => entry.Id).ToHashSet();
+        UnexportedTimeEntries = _allUnexportedTime
+            .Where(entry => entry.WorkItemId == WorkItem?.Id)
+            .Where(entry => !dialogEntryIds.Contains(entry.Id))
+            .ToArray();
+
+        SetTimeRemaining();
     }
 
     public override string? KimaiDescription => WorkItem?.ToKimaiDescription();
@@ -118,7 +137,7 @@ public class WorkItemCommentViewModel : CommentViewModel
         }
     }
 
-    private TimeEntry[] UnexportedTimeEntries { get; set; } = [];
+    private UnexportedTimeEntry[] UnexportedTimeEntries { get; set; } = [];
 
     /// <summary>
     /// Time against <see cref="WorkItem"/> that is not exported yet and not under edit.
@@ -136,7 +155,7 @@ public class WorkItemCommentViewModel : CommentViewModel
     /// However, it is possible.  You'd have to be editing yesterday's unexported time, while actively timing the same AzDO task today.
     /// </para>
     /// </remarks>
-    public TimeSpan UnexportedTime => SumTotalTime(UnexportedTimeEntries);
+    public TimeSpan UnexportedTime => UnexportedTimeEntries.Select(entry => entry.TotalTime).Sum();
 
     public TimeSpan? TimeRemaining { get; set; }
 
@@ -156,10 +175,10 @@ public class WorkItemCommentViewModel : CommentViewModel
         }
     }
 
-    public TimeSpan SelectedTime => SumTotalTime(TimeEntries);
-
-    private static TimeSpan SumTotalTime(IEnumerable<TimeEntry> timeEntries) =>
-        SumTotalTime(timeEntries as TimeEntry[] ?? timeEntries.ToArray());
+    /// <summary>
+    /// Time in the dialog that is selected for this work item.
+    /// </summary>
+    public TimeSpan SelectedTime => SumTotalTime(TimeEntries.Where(entry => IsActive[entry]).ToArray());
 
     private static TimeSpan SumTotalTime(TimeEntry[] timeEntries)
     {

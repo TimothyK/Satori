@@ -19,6 +19,11 @@ public class TimeSheetFilter
     public bool? IsRunning { get; set; }
 
     /// <summary>
+    /// Set to True to get only exported time entries.  False to get only time entries that are not exported yet.  Null for both.
+    /// </summary>
+    public bool? Exported { get; set; }
+
+    /// <summary>
     /// Returns time entries for all users in Kimai.  By default, only the current user is returned.
     /// </summary>
     /// <remarks>
@@ -53,6 +58,7 @@ public static class TimeSheetFilterExtensions
             .AppendQueryParam("begin", filter.Begin?.ToString("s"))
             .AppendQueryParam("end", filter.End?.ToString("s"))
             .AppendQueryParam("active", BoolParameter(filter.IsRunning))
+            .AppendQueryParam("exported", BoolParameter(filter.Exported))
             .AppendQueryParam("term", filter.Term)
             .AppendQueryParam("page", filter.Page == 1 ? null : filter.Page)
             .AppendQueryParam("size", filter.Size == 50 ? null : filter.Size);
