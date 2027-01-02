@@ -74,7 +74,12 @@ public partial class EditTimeDialog
     /// </summary>
     private ActivityViewModel? GetActivity(CommentViewModel comment)
     {
-        var entry = TimeEntries.FirstOrDefault(entry => comment.IsActive[entry]) ?? TimeEntries[0];
+        var entry = TimeEntries.FirstOrDefault(entry => comment.IsActive[entry]);
+        if (entry == null)
+        {
+            return null;  //Not selected on any entry, so there is no activity to validate against
+        }
+
         return ActivityAssignments.Rows.SingleOrDefault(row => row.IsActive[entry]);
     }
 
